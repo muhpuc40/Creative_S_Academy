@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Batch\Concerns\ManagesBatch;
 use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\BatchExam;
+use App\Services\Notification\StudentNotifier;
 use App\Support\PrivateFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,15 +47,18 @@ class BatchExamController extends Controller
         return $this->toBatch($exam->batch_list_id, 'exams', 'Exam updated.');
     }
 
-    /** Show or hide the result to students. */
-    public function result(BatchExam $exam): RedirectResponse
+    /** Show or hide the result to students. Publishing tells each student with marks (or absent). */
+    public function result(BatchExam $exam, StudentNotifier $notifier): RedirectResponse
     {
         $published = $exam->result_published_at === null;
 
         $exam->update(['result_published_at' => $published ? now() : null]);
+        $told = $published ? $notifier->examResultsPublished($exam) : 0;
 
         // back to where the button was: the batch's Exams tab or the exam's Answers & marks page
-        return back()->with('success', $published ? 'Result published.' : 'Result hidden again.');
+        return back()->with('success', $published
+            ? 'Result published.'.($told ? ' '.$told.' '.str('student')->plural($told).' notified.' : '')
+            : 'Result hidden again.');
     }
 
     /** GET batch-exams/{exam}/paper: opens the exam paper (private, admins only). */

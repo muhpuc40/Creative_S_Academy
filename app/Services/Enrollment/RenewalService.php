@@ -10,6 +10,7 @@ use App\Models\CoursePrice;
 use App\Models\Enrollment;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\Notification\StudentNotifier;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -32,6 +33,8 @@ class RenewalService
     public const NOT_NEEDED = 'not_needed';
     public const TOO_EARLY = 'too_early';
     public const PENDING = 'pending';
+
+    public function __construct(private StudentNotifier $notifier) {}
 
     /** The course's current price, if it offers renewal. */
     public function priceFor(Enrollment $enrollment): ?CoursePrice
@@ -149,8 +152,8 @@ class RenewalService
                 'paid_at' => $free ? now() : null,
             ]);
 
-            if ($free) {
-                $enrollments->syncItemState($item->load('installments'), $order);
+            if ($free && $enrollments->syncItemState($item->load('installments'), $order) === EnrollmentService::RENEWED) {
+                $this->notifier->accessExtended($enrollment->fresh());
             }
 
             return $order->load(['items.course', 'items.batch', 'items.installments']);

@@ -27,6 +27,10 @@ use Carbon\CarbonInterface;
  */
 class EnrollmentService
 {
+    /** syncItemState() results: the course just opened / a paid renewal just extended access. */
+    public const ENROLLED = 'enrolled';
+    public const RENEWED = 'renewed';
+
     /**
      * Master-plan core:
      *   - As soon as this item has at least one paid installment, it's enrolled (one row in
@@ -41,20 +45,19 @@ class EnrollmentService
      *     in one shot (full payment plan, or a 100%-discounted order), both conditions are true
      *     on the very first call, so enrollment and commission release happen together - same as
      *     a single-installment course verified in one payment.
+     *
+     * Returns what changed for the student, for the caller's notification: ENROLLED, RENEWED or null.
      */
-    public function syncItemState(OrderItem $item, Order $order): void
+    public function syncItemState(OrderItem $item, Order $order): ?string
     {
         $allPaid = $item->installments->isNotEmpty()
             && $item->installments->every(fn(OrderItemInstallment $i) => $i->status === InstallmentStatus::Paid);
 
         // A renewal never enrolls (or pays an affiliate): once paid, it extends the access period.
         if ($item->isRenewal()) {
-            if ($allPaid) {
-                $this->applyRenewal($item);
-            }
-
-            return;
+            return $allPaid && $this->applyRenewal($item) ? self::RENEWED : null;
         }
+        $changed = null;
         $anyPaid = $item->installments->contains(fn(OrderItemInstallment $i) => $i->status === InstallmentStatus::Paid);
 
         if ($anyPaid) {
@@ -71,28 +74,32 @@ class EnrollmentService
                 ]);
 
                 $this->createAffiliateConversion($item, $order);
+                $changed = self::ENROLLED;
             }
         }
 
         if ($allPaid) {
             $this->releaseCommission($item);
         }
+
+        return $changed;
     }
 
     /**
      * A paid renewal: access_expires_at moves to the later of today and the old end, plus the
      * renewal_days of the price it was bought at. Applied once (renewed_until marks it).
+     * Returns whether it was applied now.
      */
-    private function applyRenewal(OrderItem $item): void
+    private function applyRenewal(OrderItem $item): bool
     {
         if ($item->renewed_until !== null) {
-            return;
+            return false;
         }
 
         $enrollment = Enrollment::whereKey($item->renews_enrollment_id)->lockForUpdate()->first();
         $days = (int) ($item->price?->renewal_days ?? 0);
         if (!$enrollment || $days < 1) {
-            return;
+            return false;
         }
 
         $from = $enrollment->access_expires_at && $enrollment->access_expires_at->isFuture()
@@ -102,6 +109,8 @@ class EnrollmentService
 
         $enrollment->forceFill(['access_expires_at' => $until])->save();
         $item->forceFill(['renewed_until' => $until])->save();
+
+        return true;
     }
 
     /**

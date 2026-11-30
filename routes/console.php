@@ -14,6 +14,8 @@ Artisan::command('inspire', function () {
 Schedule::command('orders:expire')->everySixHours()->withoutOverlapping();
 Schedule::command('security:check')->daily()->withoutOverlapping();
 Schedule::command('chunkit:prune')->dailyAt('03:00');
+Schedule::command('notifications:access-ending')->dailyAt('10:00')->withoutOverlapping();
+Schedule::command('notifications:prune')->dailyAt('03:30');
 Schedule::call(function () {
     ChunkedUpload::where('status', ChunkedUpload::STATUS_COMPLETED)
         ->where('updated_at', '<', now()->subDay())

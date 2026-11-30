@@ -6,12 +6,14 @@ use App\Enums\InstallmentStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Admin;
+use App\Models\Enrollment;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemInstallment;
 use App\Models\Payment;
 use App\Models\Student;
 use App\Services\Enrollment\EnrollmentService;
+use App\Services\Notification\StudentNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,8 +28,10 @@ use Illuminate\Validation\ValidationException;
  */
 class PaymentService
 {
-    public function __construct(private readonly EnrollmentService $enrollment)
-    {
+    public function __construct(
+        private readonly EnrollmentService $enrollment,
+        private readonly StudentNotifier $notifier,
+    ) {
     }
 
     /**
@@ -182,13 +186,20 @@ class PaymentService
                 'completed_at' => $newStatus === OrderStatus::Paid ? ($order->completed_at ?? now()) : $order->completed_at,
             ]);
 
+            $opened = [];    // courses this payment opened (their first paid due)
+            $renewed = [];   // enrollments a paid renewal just extended
             $itemIds = $installments->pluck('order_item_id')->unique();
             foreach ($itemIds as $itemId) {
-                $item = OrderItem::with('installments')->find($itemId);
-                if ($item) {
-                    $this->enrollment->syncItemState($item, $order);
+                $item = OrderItem::with(['installments', 'course'])->find($itemId);
+                $changed = $item ? $this->enrollment->syncItemState($item, $order) : null;
+                if ($changed === EnrollmentService::ENROLLED) {
+                    $opened[] = $item->course?->title ?? 'Your course';
+                } elseif ($changed === EnrollmentService::RENEWED && ($enrollment = Enrollment::find($item->renews_enrollment_id))) {
+                    $renewed[] = $enrollment;
                 }
             }
+
+            $this->notifier->paymentVerified($payment, $order, $opened, $renewed);
 
             return $payment->fresh(['installments.item.course', 'order']);
         });
@@ -225,6 +236,10 @@ class PaymentService
             $order = Order::lockForUpdate()->find($payment->order_list_id);
             if ($order && $order->status === OrderStatus::Pending && $order->expires_at && $order->expires_at->isPast()) {
                 $order->update(['expires_at' => now()->addHours(Order::PAYMENT_WINDOW_HOURS)]);
+            }
+
+            if ($order) {
+                $this->notifier->paymentRejected($payment, $order);
             }
 
             return $payment->fresh(['installments.item.course', 'order']);

@@ -20,6 +20,7 @@ use App\Models\PaymentCombo;
 use App\Models\PaymentVoucher;
 use App\Models\Student;
 use App\Services\Enrollment\EnrollmentService;
+use App\Services\Notification\StudentNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -30,7 +31,10 @@ use Illuminate\Validation\ValidationException;
  */
 class CheckoutService
 {
-    public function __construct(private readonly EnrollmentService $enrollment)
+    public function __construct(
+        private readonly EnrollmentService $enrollment,
+        private readonly StudentNotifier $notifier,
+    )
     {
     }
 
@@ -275,6 +279,7 @@ class CheckoutService
             'completed_at' => $isFree ? now() : null,
         ]);
 
+        $opened = [];   // free courses that open right now
         foreach ($priced['items'] as $item) {
             // Nothing to collect for this course: the whole order is free (100% voucher), or this
             // one course is free (a 0-price course bought alongside paid ones). Its dues are born
@@ -309,10 +314,12 @@ class CheckoutService
                 ]);
             }
 
-            if ($itemFree) {
-                $this->enrollment->syncItemState($orderItem->load('installments'), $order);
+            if ($itemFree && $this->enrollment->syncItemState($orderItem->load('installments'), $order) === EnrollmentService::ENROLLED) {
+                $opened[] = $item['course']->title;
             }
         }
+
+        $this->notifier->coursesOpened($student->id, $opened);
 
         if ($priced['voucher']) {
             $priced['voucher']->update(['status' => VoucherStatus::Used, 'used_at' => now()]);

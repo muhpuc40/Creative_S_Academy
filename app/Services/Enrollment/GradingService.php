@@ -7,6 +7,7 @@ use App\Models\BatchAssignment;
 use App\Models\BatchExam;
 use App\Models\Enrollment;
 use App\Models\EnrollmentResult;
+use App\Services\Notification\StudentNotifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -20,7 +21,7 @@ use InvalidArgumentException;
  */
 class GradingService
 {
-    public function __construct(private SubmissionService $submissions) {}
+    public function __construct(private SubmissionService $submissions, private StudentNotifier $notifier) {}
 
     public function grade(EnrollmentResult $result, float $marks, ?string $feedback, Admin $admin): EnrollmentResult
     {
@@ -32,6 +33,9 @@ class GradingService
             throw new InvalidArgumentException("Marks must be between 0 and {$work->total_marks}.");
         }
 
+        $wasGraded = $result->status === EnrollmentResult::STATUS_GRADED;
+        $oldMarks = $wasGraded ? (float) $result->marks_obtained : null;
+
         $result->forceFill([
             'status' => EnrollmentResult::STATUS_GRADED,
             'marks_obtained' => round($marks, 2),
@@ -40,6 +44,15 @@ class GradingService
             'graded_by' => $admin->id,
             'graded_at' => now(),
         ])->save();
+
+        // Tell the student when they can see it: assignment marks at once, exam marks once the
+        // result is published (publishing tells everyone). Only new or changed marks, not feedback edits.
+        $changed = !$wasGraded || abs($oldMarks - round($marks, 2)) > 0.001;
+        if ($changed && $work instanceof BatchAssignment) {
+            $this->notifier->assignmentGraded($result, $wasGraded);
+        } elseif ($changed && $work instanceof BatchExam && $work->result_published_at !== null) {
+            $this->notifier->examResult($result, $work, $wasGraded);
+        }
 
         return $result;
     }

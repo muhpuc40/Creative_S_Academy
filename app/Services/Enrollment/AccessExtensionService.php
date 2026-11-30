@@ -5,6 +5,7 @@ namespace App\Services\Enrollment;
 use App\Models\Admin;
 use App\Models\Enrollment;
 use App\Models\EnrollmentAccessExtension;
+use App\Services\Notification\StudentNotifier;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -16,6 +17,8 @@ use InvalidArgumentException;
  */
 class AccessExtensionService
 {
+    public function __construct(private StudentNotifier $notifier) {}
+
     /** Either $days, or $until (the new last day; access runs to the end of that day). */
     public function extend(Enrollment $enrollment, Admin $admin, ?int $days, ?CarbonInterface $until, string $reason): EnrollmentAccessExtension
     {
@@ -33,6 +36,7 @@ class AccessExtensionService
             }
 
             $enrollment->forceFill(['access_expires_at' => $new])->save();
+            $this->notifier->accessExtended($enrollment);
 
             return $enrollment->accessExtensions()->create([
                 'extended_by' => $admin->id,

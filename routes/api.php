@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\LearnController;
 use App\Http\Controllers\Api\LearningController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
@@ -114,4 +116,17 @@ Route::prefix('v1/{type}')->where(['type' => 'student'])
             ->where('examId', '[0-9]+');
         Route::post('exams/{examId}/answer', [SubmissionController::class, 'submitExam'])
             ->where('examId', '[0-9]+')->middleware('throttle:10,1,exam-submit');
+
+        // the notification bell (the unread count comes with GET me) and browser notifications
+        Route::get('notifications', [NotificationController::class, 'index'])
+            ->middleware('throttle:60,1,notifications');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])
+            ->middleware('throttle:30,1,notification-read');
+        Route::post('notifications/{id}/read', [NotificationController::class, 'read'])
+            ->whereUuid('id')->middleware('throttle:120,1,notification-read');
+        Route::get('push', [PushSubscriptionController::class, 'show']);
+        Route::post('push/subscribe', [PushSubscriptionController::class, 'subscribe'])
+            ->middleware('throttle:10,1,push-subscribe');
+        Route::post('push/unsubscribe', [PushSubscriptionController::class, 'unsubscribe'])
+            ->middleware('throttle:10,1,push-subscribe');
     });

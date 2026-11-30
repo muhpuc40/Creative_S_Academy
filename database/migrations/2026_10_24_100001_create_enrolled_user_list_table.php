@@ -22,6 +22,9 @@ return new class extends Migration {
             // price's access_days (counted from the batch start or the enrollment, whichever is later);
             // a paid renewal or the admin pushes it forward. null = no time limit.
             $table->timestamp('access_expires_at')->nullable();
+            // The access_expires_at the "access ends soon" notification was sent for: one reminder per
+            // end date, and a new one when a renewal or an admin moves the end (notifications:access-ending).
+            $table->timestamp('access_reminded_for')->nullable();
             // Saved copy of ProgressService's result, so lists never recalculate. The true record is
             // enrolled_user_course_progress. completed_at is set once, when progress first reaches 100%.
             $table->decimal('progress_percent', 5, 2)->default(0);

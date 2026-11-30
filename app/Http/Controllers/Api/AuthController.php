@@ -13,12 +13,14 @@ use App\Http\Requests\Api\VerifyCodeRequest;
 use App\Models\Affiliate;
 use App\Models\AffiliateProfile;
 use App\Models\AffiliateSetting;
+use App\Models\PushSubscription;
 use App\Models\Student;
 use App\Models\UserDevice;
 use App\Models\UserLoginInfo;
 use App\Services\Affiliate\AttributionService;
 use App\Services\Auth\LoginChallengeService;
 use App\Services\Messaging\MessageService;
+use App\Services\Push\WebPush;
 use App\Support\Mask;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -331,10 +333,22 @@ class AuthController extends Controller
         /** @var \App\Models\Admin|Student|\App\Models\Instructor $user */
         $user = $request->user();
 
-        return response()->json([
+        $data = [
             'user_type' => $user->userType(),
             'user' => $user->only(['public_id', 'name', 'email', 'phone', 'avatar', 'status', 'last_login_at']),
-        ]);
+        ];
+
+        // the dashboard's notification bell: the unread badge; whether browser notifications are set up
+        // on the server (VAPID keys) and whether this login has turned them on
+        if ($user instanceof Student) {
+            $data['notifications'] = [
+                'unread' => $user->unreadNotifications()->count(),
+                'push_available' => app(WebPush::class)->configured(),
+                'push_enabled' => PushSubscription::where('token_id', $user->currentAccessToken()->id)->exists(),
+            ];
+        }
+
+        return response()->json($data);
     }
 
     /**

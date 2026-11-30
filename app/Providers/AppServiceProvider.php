@@ -7,9 +7,12 @@ use App\Models\Affiliate;
 use App\Models\Instructor;
 use App\Models\PersonalAccessToken;
 use App\Models\Student;
+use App\Services\Push\PushDispatcher;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
@@ -34,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
             'instructor' => Instructor::class,
             'affiliate' => Affiliate::class,
         ]);
+
+        // every message on a student's bell also goes to their browsers (queued), if they turned it on
+        Event::listen(NotificationSent::class, [PushDispatcher::class, 'handle']);
 
         // Step 1: password attempts
         RateLimiter::for('login', fn (Request $request) =>
