@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ClassStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -50,6 +51,12 @@ class BatchClassSchedule extends Model
     }
 
     /** When the class ends (start + duration). */
+    /** @return HasMany<ClassAttendance, $this> */
+    public function attendance(): HasMany
+    {
+        return $this->hasMany(ClassAttendance::class, 'class_schedule_id');
+    }
+
     public function endsAt(): \Illuminate\Support\Carbon
     {
         return $this->class_start_time->copy()->addMinutes($this->duration_minutes);

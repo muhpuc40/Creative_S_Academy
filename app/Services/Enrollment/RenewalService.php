@@ -28,7 +28,6 @@ class RenewalService
     public const OPENS_DAYS_BEFORE = 15;
 
     public const OK = 'ok';
-    public const NOT_ENROLLED = 'not_enrolled';
     public const NOT_OFFERED = 'not_offered';
     public const NOT_NEEDED = 'not_needed';
     public const TOO_EARLY = 'too_early';
@@ -66,7 +65,7 @@ class RenewalService
 
         return [
             'can_renew' => $reason === self::OK,
-            'reason' => $reason === self::OK ? null : $reason,   // not_offered | not_needed | too_early | pending | not_enrolled
+            'reason' => $reason === self::OK ? null : $reason,   // not_offered | not_needed | too_early | pending
             'opens_at' => $this->opensAt($enrollment)?->toIso8601String(),
             'fee' => $price ? (float) $price->renewal_fee : null,
             'days' => $price?->renewal_days,
@@ -83,9 +82,6 @@ class RenewalService
     /** eligibility() with the current renewal price already looked up (null = not offered). */
     private function reasonFor(Enrollment $enrollment, ?CoursePrice $price): string
     {
-        if (!$enrollment->isActive()) {
-            return self::NOT_ENROLLED;
-        }
         if (!$enrollment->access_expires_at) {
             return self::NOT_NEEDED;   // this course never locks
         }

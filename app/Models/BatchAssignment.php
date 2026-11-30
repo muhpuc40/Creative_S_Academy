@@ -6,6 +6,7 @@ use App\Enums\AssignmentStatus;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BatchAssignment extends Model
@@ -46,6 +47,12 @@ class BatchAssignment extends Model
     }
 
     /** Can a student still submit now? */
+    /** @return HasMany<EnrollmentResult, $this> the students' submissions and marks */
+    public function results(): HasMany
+    {
+        return $this->hasMany(EnrollmentResult::class, 'batchwise_assignment_id');
+    }
+
     public function acceptsSubmission(): bool
     {
         if ($this->status !== AssignmentStatus::Published) {

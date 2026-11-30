@@ -7,12 +7,12 @@ use Illuminate\Http\RedirectResponse;
 
 trait ManagesCourse
 {
-    /** Back to the course page, on the right tab, with a message. */
+    /** Back to the course page (found by slug), on the right tab, with a message. */
     protected function toCourse(Course|int $course, string $tab, string $message, string $type = 'success'): RedirectResponse
     {
-        $id = $course instanceof Course ? $course->id : $course;
+        $slug = $course instanceof Course ? $course->slug : Course::withTrashed()->whereKey($course)->value('slug');
 
-        return redirect(route('admin.courses.show', $id).'#'.$tab)->with($type, $message);
+        return redirect(route('admin.courses.show', $slug).'#'.$tab)->with($type, $message);
     }
 
     /** Next free sort_order in a list (last + 1). */

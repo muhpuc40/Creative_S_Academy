@@ -5,12 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A student at one live class. No row for a held class = absent. */
+/** A student at one live class. No row for a class that is over = absent (see the migration). */
 class ClassAttendance extends Model
 {
     public const STATUS_PRESENT = 'present';
     public const STATUS_LATE = 'late';
     public const STATUS_EXCUSED = 'excused';
+    public const STATUS_ABSENT = 'absent';    // only when an admin marks it
+
+    public const STATUSES = [self::STATUS_PRESENT, self::STATUS_LATE, self::STATUS_EXCUSED, self::STATUS_ABSENT];
 
     protected $table = 'enrolled_user_class_attendance';
     protected $guarded = ['id'];

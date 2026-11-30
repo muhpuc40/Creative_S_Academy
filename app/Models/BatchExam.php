@@ -6,6 +6,7 @@ use App\Enums\ExamStatus;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BatchExam extends Model
@@ -47,6 +48,12 @@ class BatchExam extends Model
     }
 
     /** When the exam starts: exam_date + start_time (app time zone). */
+    /** @return HasMany<EnrollmentResult, $this> the students' answers and marks */
+    public function results(): HasMany
+    {
+        return $this->hasMany(EnrollmentResult::class, 'batchwise_exam_id');
+    }
+
     public function startsAt(): \Carbon\CarbonInterface
     {
         return \Illuminate\Support\Carbon::parse($this->exam_date->toDateString().' '.$this->start_time);

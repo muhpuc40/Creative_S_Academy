@@ -48,7 +48,7 @@ class SubmissionService
     /** The student's active enrollment in the batch of an assignment or exam. */
     public function enrollmentFor(Student $student, BatchAssignment|BatchExam $work): ?Enrollment
     {
-        return Enrollment::active()
+        return Enrollment::query()
             ->where('student_id', $student->id)
             ->where('batch_list_id', $work->batch_list_id)
             ->latest('id')

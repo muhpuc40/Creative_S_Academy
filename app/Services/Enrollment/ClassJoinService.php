@@ -38,7 +38,7 @@ class ClassJoinService
     /** The student's active enrollment in the class's batch. */
     public function enrollmentFor(Student $student, BatchClassSchedule $class): ?Enrollment
     {
-        return Enrollment::active()
+        return Enrollment::query()
             ->where('student_id', $student->id)
             ->where('batch_list_id', $class->batch_list_id)
             ->latest('id')
@@ -118,7 +118,9 @@ class ClassJoinService
                 'class_schedule_id' => $class->id,
             ]);
 
-            if (!$attendance->exists) {
+            // the first join decides present / late; it also replaces an admin's absent mark (the
+            // student did come). An excused student who joins stays excused.
+            if (!$attendance->exists || $attendance->status === ClassAttendance::STATUS_ABSENT) {
                 $late = now()->gt($class->class_start_time->copy()->addMinutes(self::LATE_AFTER_MINUTES));
                 $attendance->status = $late ? ClassAttendance::STATUS_LATE : ClassAttendance::STATUS_PRESENT;
             }

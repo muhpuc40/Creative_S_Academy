@@ -372,10 +372,6 @@ class CourseMap
 
     private function work(int $itemId): string
     {
-        if (!$this->enrollment->isActive()) {
-            return AccessService::NOT_ENROLLED;
-        }
-
         $item = $this->allItems->get($itemId);
         if (!$item) {
             return AccessService::NOT_ENROLLED;   // not part of this course

@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Live class attendance, one row per enrollment and class. Written when the student joins through
  * the tracked Join link (present, or late after 10 minutes), or by an admin (marked_by set).
- * No row for a class that was held = absent; nothing is written for absent students.
+ * No row for a class that is over = absent. A row with status absent is an admin's explicit mark
+ * (joining the class afterwards still turns it into present / late; an excused student who joins stays excused).
  */
 return new class extends Migration
 {
@@ -17,7 +18,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('enrollment_id')->constrained('enrolled_user_list')->cascadeOnDelete();
             $table->foreignId('class_schedule_id')->constrained('batchwise_class_schedule')->cascadeOnDelete();
-            $table->string('status', 20)->default('present');               // present | late | excused
+            $table->string('status', 20)->default('present');               // present | late | excused | absent
             $table->timestamp('first_joined_at')->nullable();               // null when an admin marked it
             $table->timestamp('last_joined_at')->nullable();
             $table->unsignedSmallInteger('join_count')->default(0);

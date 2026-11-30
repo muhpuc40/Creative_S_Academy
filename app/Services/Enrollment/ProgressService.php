@@ -25,9 +25,9 @@ class ProgressService
 {
     /**
      * Mark an item done (marked | attended | recording | opened | submitted). Doing it again is
-     * harmless. An item the admin had excused becomes completed.
+     * harmless. An item the admin had excused becomes completed. $map: the CourseMap the caller
+     * already built for this enrollment, if any (saves loading the course again).
      */
-    /** $map: the CourseMap the caller already built for this enrollment, if any (saves loading the course again). */
     public function complete(Enrollment $enrollment, CourseModuleItem $item, string $via, ?CourseMap $map = null): EnrollmentProgress
     {
         $this->assertSameCourse($enrollment, $item);
@@ -111,6 +111,39 @@ class ProgressService
         $this->recalculate($enrollment);
 
         return $row;
+    }
+
+    /** The admin takes an excuse back: the item counts again, as not done. */
+    public function unexcuse(Enrollment $enrollment, CourseModuleItem $item): void
+    {
+        $this->clear($enrollment, $item, fn (EnrollmentProgress $row) => $row->status === EnrollmentProgress::STATUS_EXCUSED);
+    }
+
+    /**
+     * An admin changed a live class's attendance: drop what attendance had set on the live item
+     * (completed by attending, or excused). Completed by watching the recording is kept.
+     */
+    public function clearAttendance(Enrollment $enrollment, CourseModuleItem $item): void
+    {
+        $this->clear($enrollment, $item, fn (EnrollmentProgress $row) => $row->status === EnrollmentProgress::STATUS_EXCUSED
+            || ($row->status === EnrollmentProgress::STATUS_COMPLETED && $row->completed_via === 'attended'));
+    }
+
+    /** The item back to not done, if its row matches. A saved video position is kept (status watching). */
+    private function clear(Enrollment $enrollment, CourseModuleItem $item, \Closure $matches): void
+    {
+        $row = EnrollmentProgress::where('enrollment_id', $enrollment->id)->where('course_module_items_id', $item->id)->first();
+        if (!$row || !$matches($row)) {
+            return;
+        }
+
+        if ($row->position_seconds !== null) {
+            $row->forceFill(['status' => EnrollmentProgress::STATUS_WATCHING, 'completed_via' => null, 'marked_by' => null, 'completed_at' => null])->save();
+        } else {
+            $row->delete();
+        }
+
+        $this->recalculate($enrollment);
     }
 
     /** Works out progress_percent again and saves it (and completed_at at the first 100%). */

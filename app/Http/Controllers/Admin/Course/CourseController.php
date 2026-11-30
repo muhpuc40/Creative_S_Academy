@@ -136,7 +136,7 @@ class CourseController extends Controller
         $slug = $base;
         $i = 2;
 
-        while (Course::withTrashed()->where('slug', $slug)->exists()) {
+        while (in_array($slug, Course::RESERVED_SLUGS, true) || Course::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $base . '-' . $i++;
         }
 

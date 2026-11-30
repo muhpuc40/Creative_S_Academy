@@ -109,6 +109,11 @@
                 </td>
                 <td><x-admin.state-badge :status="$class->status" /></td>
                 <td class="whitespace-nowrap text-right">
+                    @if ($class->status !== \App\Enums\ClassStatus::Cancelled && $class->item?->item_type === \App\Enums\ItemType::Live)
+                        <x-admin.button :href="route('admin.batch-classes.attendance', $class)" variant="secondary" size="sm" title="Attendance">
+                            Attendance @if ($class->class_start_time->isPast()) ({{ $class->attended_count }}) @endif
+                        </x-admin.button>
+                    @endif
                     @if ($class->status !== \App\Enums\ClassStatus::Cancelled)
                         <form method="POST" action="{{ route('admin.batch-classes.held', $class) }}" class="inline">
                             @csrf @method('PATCH')

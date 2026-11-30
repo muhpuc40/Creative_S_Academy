@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\URL;
 /**
  * Links a student's browser can open for a video or a resource, after AccessService said yes.
  *   - an uploaded (private) file -> a signed link to StudentMediaController, valid for LINK_MINUTES
- *     and tied to the enrollment (it stops working if the enrollment is revoked)
+ *     and tied to the enrollment
  *   - an external link          -> returned as it is
  * A <video> tag cannot send the login token, which is why a private file gets a signed link.
  * The signature covers the path and query only (signed:relative), so the link keeps working

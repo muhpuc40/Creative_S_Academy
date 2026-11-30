@@ -6,7 +6,6 @@ use App\Enums\AmountType;
 use App\Enums\AttributionStatus;
 use App\Enums\CommissionStatus;
 use App\Enums\ConversionStatus;
-use App\Enums\EnrollmentStatus;
 use App\Enums\InstallmentStatus;
 use App\Models\AffiliateAttribution;
 use App\Models\AffiliateCommission;
@@ -67,7 +66,6 @@ class EnrollmentService
                     'order_item_id' => $item->id,
                     'course_list_id' => $item->course_list_id,
                     'batch_list_id' => $item->batch_list_id,
-                    'status' => EnrollmentStatus::Active,
                     'enrolled_at' => now(),
                     'access_expires_at' => $this->accessExpiry($item),
                 ]);

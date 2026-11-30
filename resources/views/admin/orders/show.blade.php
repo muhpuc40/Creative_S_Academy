@@ -5,18 +5,20 @@
     $tk = fn ($amount) => 'Tk '.number_format((float) $amount, (float) $amount == (int) $amount ? 0 : 2);
 @endphp
 <x-admin.layout title="Order {{ $order->order_no }}">
-    <div class="mb-6">
-        <a href="{{ route('admin.orders.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
-            <x-admin.icon name="arrow-left" class="size-4" /> Back to orders
-        </a>
-        <div class="mt-1 flex flex-wrap items-center gap-3">
-            <h1 class="text-2xl font-semibold text-slate-900">Order {{ $order->order_no }}</h1>
-            <x-admin.order-status :status="$order->status" />
-            @if ($order->combo)
-                <x-admin.badge color="indigo">Combo: {{ $order->combo->title }}</x-admin.badge>
-            @endif
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-2xl font-semibold text-slate-900">Order {{ $order->order_no }}</h1>
+                <x-admin.order-status :status="$order->status" />
+                @if ($order->combo)
+                    <x-admin.badge color="indigo">Combo: {{ $order->combo->title }}</x-admin.badge>
+                @endif
+            </div>
+            <p class="mt-1 text-sm text-slate-500">Placed {{ $order->created_at->format('d M Y, h:i A') }}</p>
         </div>
-        <p class="mt-1 text-sm text-slate-500">Placed {{ $order->created_at->format('d M Y, h:i A') }}</p>
+        <x-admin.button :href="route('admin.orders.index')" variant="secondary" class="shrink-0">
+            <x-admin.icon name="arrow-left" class="size-4" /> Back
+        </x-admin.button>
     </div>
 
     @if ($order->status->value === 'pending' && $order->expires_at)
@@ -49,7 +51,9 @@
                                 <x-admin.badge color="green">Access until {{ $item->renewed_until->format('d M Y') }}</x-admin.badge>
                             @endif
                         @elseif ($item->enrollment)
-                            <x-admin.badge color="green">Enrolled</x-admin.badge>
+                            <a href="{{ route('admin.enrollments.show', $item->enrollment) }}" title="Open this student's progress, marks and access">
+                                <x-admin.badge color="green">Enrolled ›</x-admin.badge>
+                            </a>
                         @endif
                     </x-slot:actions>
 

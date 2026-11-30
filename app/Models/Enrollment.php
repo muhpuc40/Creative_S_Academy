@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\EnrollmentStatus;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,9 +15,7 @@ class Enrollment extends Model
     protected function casts(): array
     {
         return [
-            'status' => EnrollmentStatus::class,
             'enrolled_at' => 'datetime',
-            'revoked_at' => 'datetime',
             'access_expires_at' => 'datetime',
             'progress_percent' => 'decimal:2',
             'completed_at' => 'datetime',
@@ -71,20 +67,16 @@ class Enrollment extends Model
         return $this->hasMany(OrderItem::class, 'renews_enrollment_id');
     }
 
-    public function scopeActive(Builder $query): Builder
+    /** @return HasMany<EnrollmentAccessExtension, $this> manual extensions by an admin, newest first */
+    public function accessExtensions(): HasMany
     {
-        return $query->where('status', EnrollmentStatus::Active);
-    }
-
-    public function isActive(): bool
-    {
-        return $this->status === EnrollmentStatus::Active;
+        return $this->hasMany(EnrollmentAccessExtension::class)->latest('id');
     }
 
     /** Can the student still open videos, recordings and resources? null expiry = no time limit. */
     public function hasContentAccess(): bool
     {
-        return $this->isActive() && ($this->access_expires_at === null || $this->access_expires_at->isFuture());
+        return $this->access_expires_at === null || $this->access_expires_at->isFuture();
     }
 
     public function isCompleted(): bool

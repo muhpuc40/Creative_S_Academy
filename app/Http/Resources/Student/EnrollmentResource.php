@@ -20,7 +20,6 @@ class EnrollmentResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'status' => $this->status->value,
             'enrolled_at' => $this->enrolled_at?->toIso8601String(),
             'progress_percent' => (float) $this->progress_percent,
             'completed_at' => $this->completed_at?->toIso8601String(),

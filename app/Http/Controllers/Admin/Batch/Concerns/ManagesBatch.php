@@ -11,12 +11,12 @@ use Illuminate\Support\Str;
 
 trait ManagesBatch
 {
-    /** Back to the batch page, on the right tab, with a message. */
+    /** Back to the batch page (found by code), on the right tab, with a message. */
     protected function toBatch(Batch|int $batch, string $tab, string $message, string $type = 'success'): RedirectResponse
     {
-        $id = $batch instanceof Batch ? $batch->id : $batch;
+        $code = $batch instanceof Batch ? $batch->code : Batch::withTrashed()->whereKey($batch)->value('code');
 
-        return redirect(route('admin.batches.show', $id).'#'.$tab)->with($type, $message);
+        return redirect(route('admin.batches.show', $code).'#'.$tab)->with($type, $message);
     }
 
     /** Ids of all modules of the batch's course (used to check that an item belongs to this course). */

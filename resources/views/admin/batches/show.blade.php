@@ -1,7 +1,7 @@
 <x-admin.layout :title="$batch->name">
     <div x-data="{
             tab: 'overview',
-            tabs: ['overview', 'classes', 'exams', 'assignments'],
+            tabs: ['overview', 'classes', 'exams', 'assignments', 'students'],
             init() {
                 let t = location.hash.slice(1);
                 if (! this.tabs.includes(t)) { try { t = sessionStorage.getItem('batchTab{{ $batch->id }}'); } catch (e) { t = null; } }
@@ -68,6 +68,7 @@
                 'classes' => ['Class schedule', $batch->classes->count()],
                 'exams' => ['Exams', $batch->exams->count()],
                 'assignments' => ['Assignments', $batch->assignments->count()],
+                'students' => ['Students', $enrolledCount],
             ];
         @endphp
         <div class="mb-6  border-b border-slate-200">
@@ -89,5 +90,6 @@
         <div x-show="tab === 'classes'" x-cloak>@include('admin.batches.partials.classes')</div>
         <div x-show="tab === 'exams'" x-cloak>@include('admin.batches.partials.exams')</div>
         <div x-show="tab === 'assignments'" x-cloak>@include('admin.batches.partials.assignments')</div>
+        <div x-show="tab === 'students'" x-cloak>@include('admin.batches.partials.students')</div>
     </div>
 </x-admin.layout>

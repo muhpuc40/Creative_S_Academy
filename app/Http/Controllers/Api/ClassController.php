@@ -42,7 +42,7 @@ class ClassController extends Controller
      */
     public function index(Request $request, ClassJoinService $joins): JsonResponse
     {
-        $enrollments = Enrollment::active()->where('student_id', $request->user()->id)->get()->keyBy('batch_list_id');
+        $enrollments = Enrollment::where('student_id', $request->user()->id)->get()->keyBy('batch_list_id');
 
         $classes = BatchClassSchedule::query()
             ->whereIn('batch_list_id', $enrollments->keys())

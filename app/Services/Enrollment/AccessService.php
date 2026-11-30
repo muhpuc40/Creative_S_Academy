@@ -34,10 +34,10 @@ class AccessService
     public const NOT_RELEASED = 'not_released';
     public const PREVIOUS_INCOMPLETE = 'previous_incomplete';
 
-    /** The student's active enrollment in this course, if any. */
+    /** The student's enrollment in this course, if any. */
     public function enrollmentFor(Student $student, int $courseId): ?Enrollment
     {
-        return Enrollment::active()
+        return Enrollment::query()
             ->where('student_id', $student->id)
             ->where('course_list_id', $courseId)
             ->latest('id')
@@ -52,7 +52,7 @@ class AccessService
     /** @return string one of the constants above */
     public function check(?Enrollment $enrollment, CourseModuleItem $item): string
     {
-        if (!$enrollment || !$enrollment->isActive()) {
+        if (!$enrollment) {
             return self::NOT_ENROLLED;
         }
 

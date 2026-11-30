@@ -53,7 +53,8 @@ class BatchExamController extends Controller
 
         $exam->update(['result_published_at' => $published ? now() : null]);
 
-        return $this->toBatch($exam->batch_list_id, 'exams', $published ? 'Result published.' : 'Result hidden again.');
+        // back to where the button was: the batch's Exams tab or the exam's Answers & marks page
+        return back()->with('success', $published ? 'Result published.' : 'Result hidden again.');
     }
 
     /** GET batch-exams/{exam}/paper: opens the exam paper (private, admins only). */

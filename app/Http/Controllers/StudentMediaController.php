@@ -22,7 +22,7 @@ class StudentMediaController extends Controller
 {
     public function content(CourseContent $content, Enrollment $enrollment): BinaryFileResponse
     {
-        abort_unless($enrollment->isActive() && $content->hasStoredFile(), 404);
+        abort_unless($content->hasStoredFile(), 404);
 
         $disk = Storage::disk($content->file_disk);
         abort_unless($disk->exists($content->file_path), 404);
@@ -37,16 +37,15 @@ class StudentMediaController extends Controller
         return $this->private($response);
     }
 
+    /** $enrollment is part of the signed link: binding it makes a link for a removed enrollment a 404. */
     public function resource(CourseResource $resource, Enrollment $enrollment): BinaryFileResponse
     {
-        abort_unless($enrollment->isActive(), 404);
-
         return $this->private(PrivateFile::response($resource->url, $resource->name));
     }
 
     public function assignment(BatchAssignment $assignment, Enrollment $enrollment): BinaryFileResponse
     {
-        abort_unless($enrollment->isActive() && (int) $enrollment->batch_list_id === (int) $assignment->batch_list_id, 404);
+        abort_unless((int) $enrollment->batch_list_id === (int) $assignment->batch_list_id, 404);
 
         return $this->private(PrivateFile::response($assignment->assignment_file, $assignment->title));
     }
@@ -54,7 +53,7 @@ class StudentMediaController extends Controller
     /** The exam paper opens only once the exam has started, even with a valid link. */
     public function examPaper(BatchExam $exam, Enrollment $enrollment): BinaryFileResponse
     {
-        abort_unless($enrollment->isActive() && (int) $enrollment->batch_list_id === (int) $exam->batch_list_id, 404);
+        abort_unless((int) $enrollment->batch_list_id === (int) $exam->batch_list_id, 404);
         abort_if(now()->lt($exam->startsAt()), 404);
 
         return $this->private(PrivateFile::response($exam->exam_paper, $exam->title));
@@ -63,8 +62,6 @@ class StudentMediaController extends Controller
     /** A student's own submitted assignment / exam answer. */
     public function submission(EnrollmentResult $result): BinaryFileResponse
     {
-        abort_unless($result->enrollment?->isActive(), 404);
-
         return $this->private(PrivateFile::response($result->file_path, pathinfo((string) $result->file_name, PATHINFO_FILENAME) ?: 'submission'));
     }
 

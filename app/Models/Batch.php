@@ -22,6 +22,9 @@ class Batch extends Model
     protected $table = 'batch_list';
     protected $guarded = ['id'];
 
+    /** Admin batch pages are found by code: /batches/{code}. Codes are saved in capitals, so they never clash with /batches/create. */
+    public const CODE_PATTERN = '[A-Za-z0-9_-]+';
+
     /** Same defaults as the database, so a new model is correct before it is reloaded. */
     protected $attributes = ['status' => 'upcoming', 'is_active' => true];
 
@@ -83,6 +86,12 @@ class Batch extends Model
     }
 
     /** The last day a student can enroll: the extended date wins when it is later. */
+    /** @return HasMany<Enrollment, $this> */
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class, 'batch_list_id');
+    }
+
     public function lastEnrollDate(): ?\Illuminate\Support\Carbon
     {
         $dates = array_filter([$this->enroll_deadline, $this->extended_enroll_deadline]);

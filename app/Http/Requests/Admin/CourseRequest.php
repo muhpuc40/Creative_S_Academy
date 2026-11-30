@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\CourseStatus;
+use App\Models\Course;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,7 +22,7 @@ class CourseRequest extends FormRequest
         return [
             'course_categories_id' => ['required', 'integer', 'exists:course_categories,id'],
             'title' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'alpha_dash:ascii', 'max:255', Rule::unique('course_list', 'slug')->ignore($course?->id)],
+            'slug' => ['nullable', 'alpha_dash:ascii', 'max:255', Rule::notIn(Course::RESERVED_SLUGS), Rule::unique('course_list', 'slug')->ignore($course?->id)],
             'description' => ['nullable', 'string', 'max:20000'],
             'thumbnail' => ['nullable', 'image', 'max:2048'],
             'remove_thumbnail' => ['nullable', 'boolean'],
@@ -30,5 +31,10 @@ class CourseRequest extends FormRequest
             'status' => ['required', Rule::enum(CourseStatus::class)],
             'is_active' => ['nullable', 'boolean'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['slug.not_in' => 'This slug is a fixed admin page name. Choose another.'];
     }
 }

@@ -22,6 +22,12 @@ class Course extends Model
     protected $table = 'course_list';
     protected $guarded = ['id'];
 
+    /** Admin course pages are found by slug: /courses/{slug}. */
+    public const SLUG_PATTERN = '[A-Za-z0-9_-]+';
+
+    /** Fixed admin paths under /courses/, so never a course slug. */
+    public const RESERVED_SLUGS = ['create', 'upload-content', 'upload-resource'];
+
     protected function casts(): array
     {
         return [

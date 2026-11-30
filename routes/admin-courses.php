@@ -15,9 +15,11 @@ use App\Http\Controllers\Admin\Course\CoursePriceController;
 use App\Http\Controllers\Admin\Course\CourseResourceController;
 use App\Http\Controllers\Admin\Course\CourseReviewController;
 use App\Http\Controllers\ContentFileController;
+use App\Models\Course;
 use Illuminate\Support\Facades\Route;
 
-// Library pages first: "upload-content" must not be read as a course id.
+// Course pages are found by slug (/courses/web-design). Fixed paths such as "create" and
+// "upload-content" come first, and those words can't be used as a slug (Course::RESERVED_SLUGS).
 Route::get('courses/upload-content', [CourseContentController::class, 'index'])->name('admin.library.content.index');
 Route::post('courses/upload-content', [CourseContentController::class, 'store'])->name('admin.library.content.store');
 Route::put('courses/upload-content/{content}', [CourseContentController::class, 'update'])->name('admin.library.content.update');
@@ -36,13 +38,13 @@ Route::get('courses/upload-resource/{resource}/file', [CourseResourceController:
 Route::get('courses', [CourseController::class, 'index'])->name('admin.courses.index');
 Route::get('courses/create', [CourseController::class, 'create'])->name('admin.courses.create');
 Route::post('courses', [CourseController::class, 'store'])->name('admin.courses.store');
-Route::get('courses/{course}', [CourseController::class, 'show'])->whereNumber('course')->name('admin.courses.show');
-Route::get('courses/{course}/edit', [CourseController::class, 'edit'])->whereNumber('course')->name('admin.courses.edit');
-Route::put('courses/{course}', [CourseController::class, 'update'])->whereNumber('course')->name('admin.courses.update');
-Route::delete('courses/{course}', [CourseController::class, 'destroy'])->whereNumber('course')->name('admin.courses.destroy');
+Route::get('courses/{course:slug}', [CourseController::class, 'show'])->where('course', Course::SLUG_PATTERN)->name('admin.courses.show');
+Route::get('courses/{course:slug}/edit', [CourseController::class, 'edit'])->where('course', Course::SLUG_PATTERN)->name('admin.courses.edit');
+Route::put('courses/{course:slug}', [CourseController::class, 'update'])->where('course', Course::SLUG_PATTERN)->name('admin.courses.update');
+Route::delete('courses/{course:slug}', [CourseController::class, 'destroy'])->where('course', Course::SLUG_PATTERN)->name('admin.courses.destroy');
 
 // Everything inside a course (managed from the details page)
-Route::post('courses/{course}/curricula', [CourseCurriculumController::class, 'store'])->whereNumber('course')->name('admin.curricula.store');
+Route::post('courses/{course:slug}/curricula', [CourseCurriculumController::class, 'store'])->where('course', Course::SLUG_PATTERN)->name('admin.curricula.store');
 Route::put('curricula/{curriculum}', [CourseCurriculumController::class, 'update'])->name('admin.curricula.update');
 Route::delete('curricula/{curriculum}', [CourseCurriculumController::class, 'destroy'])->name('admin.curricula.destroy');
 
@@ -54,16 +56,16 @@ Route::post('modules/{module}/items', [CourseModuleItemController::class, 'store
 Route::put('items/{item}', [CourseModuleItemController::class, 'update'])->name('admin.items.update');
 Route::delete('items/{item}', [CourseModuleItemController::class, 'destroy'])->name('admin.items.destroy');
 
-Route::post('courses/{course}/prices', [CoursePriceController::class, 'store'])->whereNumber('course')->name('admin.prices.store');
+Route::post('courses/{course:slug}/prices', [CoursePriceController::class, 'store'])->where('course', Course::SLUG_PATTERN)->name('admin.prices.store');
 Route::post('prices/{price}/rules', [CoursePaymentRuleController::class, 'store'])->name('admin.rules.store');
 Route::put('rules/{rule}', [CoursePaymentRuleController::class, 'update'])->name('admin.rules.update');
 Route::delete('rules/{rule}', [CoursePaymentRuleController::class, 'destroy'])->name('admin.rules.destroy');
 
-Route::post('courses/{course}/outcomes', [CourseLearningOutcomeController::class, 'store'])->whereNumber('course')->name('admin.outcomes.store');
+Route::post('courses/{course:slug}/outcomes', [CourseLearningOutcomeController::class, 'store'])->where('course', Course::SLUG_PATTERN)->name('admin.outcomes.store');
 Route::put('outcomes/{outcome}', [CourseLearningOutcomeController::class, 'update'])->name('admin.outcomes.update');
 Route::delete('outcomes/{outcome}', [CourseLearningOutcomeController::class, 'destroy'])->name('admin.outcomes.destroy');
 
-Route::post('courses/{course}/faqs', [CourseFaqController::class, 'store'])->whereNumber('course')->name('admin.faqs.store');
+Route::post('courses/{course:slug}/faqs', [CourseFaqController::class, 'store'])->where('course', Course::SLUG_PATTERN)->name('admin.faqs.store');
 Route::put('faqs/{faq}', [CourseFaqController::class, 'update'])->name('admin.faqs.update');
 Route::delete('faqs/{faq}', [CourseFaqController::class, 'destroy'])->name('admin.faqs.destroy');
 

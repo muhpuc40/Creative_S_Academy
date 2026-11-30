@@ -79,7 +79,6 @@ class CoursePage
             ],
             'enrollment' => [
                 'id' => $enrollment->id,
-                'status' => $enrollment->status->value,
                 'enrolled_at' => $enrollment->enrolled_at?->toIso8601String(),
                 'progress_percent' => (float) $enrollment->progress_percent,
                 'completed_at' => $enrollment->completed_at?->toIso8601String(),

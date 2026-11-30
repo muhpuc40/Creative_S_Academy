@@ -37,7 +37,7 @@ class EnrollmentController extends Controller
      * POST /api/v1/student/enrollments/{enrollmentId}/renew
      * Makes a renewal order (the course's current renewal fee, paid in full) and answers with it,
      * so the website can open its pay page. Refused with 422 and a reason:
-     * not_offered | not_needed | too_early (with opens_at) | pending (with order_no) | not_enrolled.
+     * not_offered | not_needed | too_early (with opens_at) | pending (with order_no).
      */
     public function renew(Request $request, string $type, int $enrollmentId, RenewalService $renewals, EnrollmentService $enrollments): JsonResponse
     {
@@ -65,6 +65,5 @@ class EnrollmentController extends Controller
         RenewalService::NOT_NEEDED => 'Your access to this course does not expire.',
         RenewalService::TOO_EARLY => 'You can renew from 15 days before your access ends.',
         RenewalService::PENDING => 'You already have a renewal order waiting for payment.',
-        RenewalService::NOT_ENROLLED => 'Your enrollment is not active.',
     ];
 }

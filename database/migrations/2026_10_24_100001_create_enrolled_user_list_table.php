@@ -17,10 +17,7 @@ return new class extends Migration {
             $table->foreignId('order_item_id')->unique()->constrained('order_items')->restrictOnDelete();
             $table->foreignId('course_list_id')->constrained('course_list')->restrictOnDelete();   // denormalized for fast "my courses" lookups
             $table->foreignId('batch_list_id')->constrained('batch_list')->restrictOnDelete();
-            $table->string('status', 20)->default('active');               // active | revoked
             $table->timestamp('enrolled_at')->useCurrent();
-            $table->timestamp('revoked_at')->nullable();
-            $table->string('revoke_reason')->nullable();
             // Videos, recordings and resources open until this moment. Set at enrollment from the
             // price's access_days (counted from the batch start or the enrollment, whichever is later);
             // a paid renewal or the admin pushes it forward. null = no time limit.
@@ -32,7 +29,7 @@ return new class extends Migration {
             $table->timestamp('last_activity_at')->nullable();
             $table->timestamps();
 
-            $table->index(['student_id', 'status']);
+            $table->index(['student_id', 'course_list_id']);              // "this student's enrollment in this course"
             $table->index(['course_list_id', 'batch_list_id']);
             $table->index('access_expires_at');
         });
