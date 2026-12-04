@@ -39,6 +39,13 @@ return new class extends Migration
             $table->dateTime('expires_at');
             $table->timestamps();
 
+            // Creative S Academy (not in the package): who started the upload. Null for the admin
+            // panel's uploads (the /chunkit routes); a student's own uploads (api/v1/student/uploads)
+            // carry owner_type = student + their id, so only they can continue or hand them in.
+            $table->string('owner_type', 20)->nullable();
+            $table->unsignedBigInteger('owner_id')->nullable();
+            $table->index(['owner_type', 'owner_id', 'status']);
+
             // Serves chunkit:prune, which looks for unfinished uploads past their expiry.
             $table->index(['status', 'expires_at']);
         });

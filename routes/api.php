@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\LearnController;
 use App\Http\Controllers\Api\LearningController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PushSubscriptionController;
+use App\Http\Controllers\Api\StudentUploadController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
@@ -79,7 +80,7 @@ Route::prefix('v1/{type}')->where(['type' => 'student'])
         Route::get('enrollments', [EnrollmentController::class, 'index']);
         Route::post('enrollments/{enrollmentId}/renew', [EnrollmentController::class, 'renew'])
             ->where('enrollmentId', '[0-9]+')->middleware('throttle:10,1,enrollment-renew');
-        Route::prefix('learn/{courseSlug}')->where(['courseSlug' => '[A-Za-z0-9-]{1,200}'])
+        Route::prefix('learn/{courseSlug}')->where(['courseSlug' => '[A-Za-z0-9_-]{1,200}'])
             ->group(function () {
                 Route::get('/', [LearnController::class, 'overview']);
                 Route::get('outline', [LearnController::class, 'outline']);
@@ -108,6 +109,15 @@ Route::prefix('v1/{type}')->where(['type' => 'student'])
             ->where('itemId', '[0-9]+')->middleware('throttle:2,1,item-position');
         Route::get('items/{itemId}/resource', [LearningController::class, 'resource'])
             ->where('itemId', '[0-9]+')->middleware('throttle:60,1,item-resource');
+        // a file for an assignment / exam, in pieces (chunkit); then hand it in below with its upload_id
+        Route::post('uploads', [StudentUploadController::class, 'initiate'])
+            ->middleware('throttle:20,1,upload-start');
+        Route::post('uploads/{uploadId}/chunk', [StudentUploadController::class, 'chunk'])
+            ->whereUuid('uploadId')->middleware('throttle:300,1,upload-chunk');
+        Route::get('uploads/{uploadId}/status', [StudentUploadController::class, 'status'])
+            ->whereUuid('uploadId')->middleware('throttle:120,1,upload-status');
+        Route::post('uploads/{uploadId}/complete', [StudentUploadController::class, 'complete'])
+            ->whereUuid('uploadId')->middleware('throttle:20,1,upload-complete');
         Route::get('assignments/{assignmentId}', [SubmissionController::class, 'assignment'])
             ->where('assignmentId', '[0-9]+');
         Route::post('assignments/{assignmentId}/submission', [SubmissionController::class, 'submitAssignment'])

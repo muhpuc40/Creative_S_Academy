@@ -7,17 +7,19 @@ use App\Models\BatchAssignment;
 use App\Models\BatchExam;
 use App\Models\Enrollment;
 use App\Models\EnrollmentResult;
-use App\Rules\AllowedFile;
+use App\Models\FileType;
 use App\Services\Enrollment\AccessService;
 use App\Services\Enrollment\SubmissionService;
 use App\Support\StudentMedia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * An enrolled student's assignments and exams: what's set, whether they can hand in now, their
- * own submission, and the upload itself (one file, saved in private storage).
- * A refusal answers 404 (not found / not available) or 422 with a reason.
+ * own submission, and handing in (one file, saved in private storage).
+ * The file itself is uploaded first, in pieces (StudentUploadController); handing in sends its
+ * upload_id. A refusal answers 404 (not found / not available) or 422 with a reason.
  */
 class SubmissionController extends Controller
 {
@@ -35,6 +37,19 @@ class SubmissionController extends Controller
     ];
 
     public function __construct(private SubmissionService $submissions) {}
+
+    /**
+     * For the upload form: the formats a student may send, each with its size limit in MB
+     * (System > File types; files go up in pieces, so no smaller cap than chunkit's own maximum).
+     */
+    public static function uploadRules(): array
+    {
+        $ceiling = intdiv((int) config('chunkit.max_total_size'), 1024 * 1024);
+        $formats = array_map(fn (int $mb) => min($mb, $ceiling), FileType::limits());
+        ksort($formats);
+
+        return ['max_mb' => $formats ? max($formats) : 0, 'formats' => $formats];
+    }
 
     /** GET /api/v1/student/assignments/{assignmentId} */
     public function assignment(Request $request, string $type, int $assignmentId): JsonResponse
@@ -60,10 +75,11 @@ class SubmissionController extends Controller
             'reason' => $reason === SubmissionService::OK ? null : $reason,
             'late_if_submitted_now' => now()->gt($assignment->due_at),
             'my_submission' => $mine ? $this->submission($mine, marksVisible: $mine->status === EnrollmentResult::STATUS_GRADED) : null,
+            'upload' => self::uploadRules(),
         ]]);
     }
 
-    /** POST /api/v1/student/assignments/{assignmentId}/submission  (multipart: file) */
+    /** POST /api/v1/student/assignments/{assignmentId}/submission  { upload_id } */
     public function submitAssignment(Request $request, string $type, int $assignmentId): JsonResponse
     {
         return $this->submit($request, BatchAssignment::find($assignmentId));
@@ -96,10 +112,11 @@ class SubmissionController extends Controller
             'reason' => $reason === SubmissionService::OK ? null : $reason,
             'result_published' => $exam->isResultPublished(),
             'my_submission' => $mine ? $this->submission($mine, marksVisible: $exam->isResultPublished()) : null,
+            'upload' => self::uploadRules(),
         ]]);
     }
 
-    /** POST /api/v1/student/exams/{examId}/answer  (multipart: file) */
+    /** POST /api/v1/student/exams/{examId}/answer  { upload_id } */
     public function submitExam(Request $request, string $type, int $examId): JsonResponse
     {
         return $this->submit($request, BatchExam::find($examId));
@@ -118,12 +135,19 @@ class SubmissionController extends Controller
             return $this->refuse($reason);
         }
 
-        $request->validate(['file' => ['required', 'file', new AllowedFile]], [
-            'file.required' => 'Choose a file to upload.',
-            'file.uploaded' => 'The file could not be uploaded. It may be larger than the server allows.',
+        $request->validate(['upload_id' => ['required', 'uuid']], [
+            'upload_id.required' => 'Upload a file first.',
+            'upload_id.uuid' => 'Upload a file first.',
         ]);
 
-        $result = $this->submissions->submit($enrollment, $work, $request->file('file'));
+        try {
+            $result = $this->submissions->submit($enrollment, $work, $request->user(), $request->input('upload_id'));
+        } catch (ValidationException $e) {
+            // the upload isn't usable: not finished, someone else's, already handed in, or a format File types refuses
+            $message = collect($e->errors())->flatten()->first() ?? 'Upload the file again.';
+
+            return response()->json(['message' => $message, 'reason' => 'upload_invalid', 'errors' => ['upload_id' => [$message]]], 422);
+        }
         if (is_string($result)) {
             return $this->refuse($result);
         }
@@ -171,6 +195,12 @@ class SubmissionController extends Controller
     }
 
     private function refuse(string $reason): JsonResponse
+    {
+        return self::refusal($reason);
+    }
+
+    /** { message, reason }: 404 when it isn't there for them, 422 otherwise. (StudentUploadController uses it too.) */
+    public static function refusal(string $reason): JsonResponse
     {
         $status = in_array($reason, [SubmissionService::NOT_FOUND, AccessService::INACTIVE], true) ? 404 : 422;
 

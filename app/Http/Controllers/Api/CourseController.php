@@ -64,7 +64,8 @@ class CourseController extends Controller
                 'curricula' => fn ($q) => $q->where('is_active', true),
                 'curricula.modules' => fn ($q) => $q->where('is_active', true),
                 'curricula.modules.items' => fn ($q) => $q->where('is_active', true),
-                'curricula.modules.items.content:id,name,thumbnail,url',
+                // file_disk + file_path: an uploaded preview video needs them for its signed link
+                'curricula.modules.items.content:id,name,thumbnail,url,file_disk,file_path',
                 'batches' => fn ($q) => $q->openForEnrollment()->with('instructor:id,name,designation,avatar')
                     ->orderBy('start_date')->limit(3),
             ])

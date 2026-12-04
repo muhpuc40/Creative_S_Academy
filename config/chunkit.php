@@ -5,9 +5,16 @@ declare(strict_types=1);
 use App\Http\Middleware\EnsureAdminIsActive;
 
 /*
- * Creative S Academy: course videos/files are uploaded by admins only, in 10 MiB chunks,
- * and kept on the PRIVATE "local" disk (storage/app/private) - never storage/app/public.
- * CourseContentController moves a finished upload to course-content/{content_id}/.
+ * Creative S Academy: files go up in 10 MiB chunks and are kept on the PRIVATE "local" disk
+ * (storage/app/private) - never storage/app/public.
+ *  - Admins (course videos/files): the package's own /chunkit routes below (session login).
+ *    CourseContentController moves a finished upload to course-content/{content_id}/.
+ *  - Students (assignment files, exam answers): /api/v1/student/uploads (Sanctum token),
+ *    StudentUploadController - the same chunkit protocol, but each upload belongs to the
+ *    student who started it (chunked_uploads.owner_type/owner_id). SubmissionService moves
+ *    the finished file to submissions/batch-{id}/assignment-{id}|exam-{id}/.
+ * Joining the pieces is a queued job, so `php artisan queue:work` must be running.
+ * Per-type size limits come from System > File types; max_total_size below is the ceiling.
  */
 
 return [
@@ -163,6 +170,7 @@ return [
     | middleware is applied to all of them. The default ['web'] keeps sessions
     | and CSRF protection, which Blade pages need. Add 'auth' here (for example
     | ['web', 'auth']) to restrict who may upload.
+    | Here: admins only. Students use /api/v1/student/uploads (routes/api.php).
     |
     */
 

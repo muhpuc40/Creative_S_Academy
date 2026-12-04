@@ -9,16 +9,18 @@ use App\Models\BatchExam;
 use App\Models\Enrollment;
 use App\Models\EnrollmentResult;
 use App\Models\Student;
+use App\Support\FinishedUpload;
 use App\Support\PrivateFile;
 use App\Support\Security\SecurityScanner;
 use Carbon\CarbonInterface;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * A student's assignment and exam submissions: one file each, saved in private storage
  * (submissions/batch-{id}/...) and recorded in enrolled_user_result. No pass or fail.
+ * The file arrives as the student's own finished chunkit upload (api/v1/student/uploads).
  *
  *   assignment  open from assigned_at to due_at. After due_at only if allow_late (marked late).
  *               The file can be replaced until the deadline, as long as it isn't marked yet.
@@ -139,13 +141,28 @@ class SubmissionService
     }
 
     /**
-     * Saves the file (call only after canSubmit() said OK). A replaced assignment file is deleted.
-     * Returns the result row, or UNSAFE_FILE if the security check flags the upload.
+     * Hands in the student's finished upload (call only after canSubmit() said OK): it is moved to
+     * private storage and recorded. A replaced assignment file is deleted.
+     * Returns the result row, or a reason (UNSAFE_FILE if the security check flags the file).
+     *
+     * @throws ValidationException When the upload can't be used: not finished, not this student's,
+     *                             already handed in, or refused by System > File types.
      */
-    public function submit(Enrollment $enrollment, BatchAssignment|BatchExam $work, UploadedFile $file): EnrollmentResult|string
+    public function submit(Enrollment $enrollment, BatchAssignment|BatchExam $work, Student $student, string $uploadId): EnrollmentResult|string
     {
         $isExam = $work instanceof BatchExam;
-        $path = PrivateFile::store($file, "submissions/batch-{$work->batch_list_id}/".($isExam ? "exam-{$work->id}" : "assignment-{$work->id}"));
+
+        // the finished upload -> private storage (the upload row is used up, so it can't be handed in twice)
+        [$path, $name, $size] = DB::transaction(function () use ($work, $student, $uploadId, $isExam) {
+            $file = FinishedUpload::take($uploadId, $student);
+            $file->checkFileType();
+
+            return [
+                $file->storeIn("submissions/batch-{$work->batch_list_id}/".($isExam ? "exam-{$work->id}" : "assignment-{$work->id}")),
+                $file->name(),
+                $file->size(),
+            ];
+        });
 
         // the same check the security scan runs: hidden double extensions, code inside the file
         if ($this->scanner->inspect(Storage::disk(PrivateFile::DISK)->path($path))) {
@@ -155,7 +172,7 @@ class SubmissionService
         }
 
         try {
-            return DB::transaction(function () use ($enrollment, $work, $file, $path, $isExam) {
+            return DB::transaction(function () use ($enrollment, $work, $path, $name, $size, $isExam) {
                 Enrollment::whereKey($enrollment->id)->lockForUpdate()->first();   // one submission at a time
 
                 // checked again inside the lock: two uploads at once can't both pass "once only"
@@ -174,8 +191,8 @@ class SubmissionService
 
                 $result->fill([
                     'file_path' => $path,
-                    'file_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
-                    'file_size' => $file->getSize(),
+                    'file_name' => mb_substr(basename($name), 0, 255),
+                    'file_size' => $size,
                     'submitted_at' => now(),
                     'is_late' => !$isExam && now()->gt($work->due_at),
                     'status' => EnrollmentResult::STATUS_SUBMITTED,

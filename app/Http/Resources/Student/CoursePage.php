@@ -102,13 +102,22 @@ class CoursePage
         ];
     }
 
-    /** GET learn/{slug}/outline: stages > modules > items, for the sidebar. */
+    /** GET learn/{slug}/outline: stages > modules > items, for the sidebar (and the course pages' header). */
     public function outline(): array
     {
         $this->map->loadNames();
+        $enrollment = $this->map->enrollment->loadMissing(['course', 'batch']);
 
         return [
-            'progress_percent' => (float) $this->map->enrollment->progress_percent,
+            'course' => ['id' => $enrollment->course?->id, 'title' => $enrollment->course?->title, 'slug' => $enrollment->course?->slug],
+            'batch' => ['name' => $enrollment->batch?->name, 'code' => $enrollment->batch?->code],
+            'enrollment' => [
+                'id' => $enrollment->id,
+                'access_expires_at' => $enrollment->access_expires_at?->toIso8601String(),
+                'has_access' => $enrollment->hasContentAccess(),
+                'completed_at' => $enrollment->completed_at?->toIso8601String(),
+            ],
+            'progress_percent' => (float) $enrollment->progress_percent,
             'unlock' => $this->unlock(),
             'stages' => $this->map->stages()->map(fn (CourseCurriculum $s) => $this->stage($s, withModules: true))->values()->all(),
         ];
@@ -458,6 +467,8 @@ class CoursePage
         return [
             'from_module' => ['id' => $from->id, 'title' => $from->title],
             'installment' => ['id' => $due->id, 'title' => $due->title, 'amount' => (float) $due->amount, 'status' => $due->status->value],
+            // the order the due belongs to, so the page can link to its payment page
+            'order_no' => $this->map->enrollment->orderItem?->order?->order_no,
         ];
     }
 
@@ -516,12 +527,12 @@ class CoursePage
             if ($item->item_type === ItemType::Assignment && ($work = $this->map->assignmentFor($item))
                 && $work->due_at->between(now(), $until)) {
                 $rows->push(['type' => 'assignment', 'assignment_id' => $work->id, 'item_id' => $item->id,
-                    'title' => $this->map->title($item), 'at' => $work->due_at, 'can_open' => $this->map->canOpen($item->id)]);
+                    'title' => $this->map->title($item), 'module' => $this->moduleRef($item), 'at' => $work->due_at, 'can_open' => $this->map->canOpen($item->id)]);
             }
             if ($item->item_type === ItemType::Exam && ($exam = $this->map->examFor($item))
                 && $this->submissions->examClosesAt($exam)->isFuture() && $exam->startsAt()->lte($until)) {
                 $rows->push(['type' => 'exam', 'exam_id' => $exam->id, 'item_id' => $item->id,
-                    'title' => $this->map->title($item), 'at' => $exam->startsAt(), 'can_open' => $this->map->canOpen($item->id)]);
+                    'title' => $this->map->title($item), 'module' => $this->moduleRef($item), 'at' => $exam->startsAt(), 'can_open' => $this->map->canOpen($item->id)]);
             }
         }
 

@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\FileType;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -12,14 +14,18 @@ use Muhpuc40\Chunkit\Models\ChunkedUpload;
 /**
  * A finished chunkit upload (on chunkit's private disk) that a form sent as chunkit_upload_id.
  * Call inside a DB transaction: the row is locked, so one upload can't be attached twice.
+ *
+ * Uploads have an owner: none for the admin panel's (/chunkit routes), the student for a student's
+ * own (api/v1/student/uploads). take() only finds an upload of the given owner, so an admin form
+ * can't attach a student's upload and a student can't hand in anyone else's.
  */
 class FinishedUpload
 {
     private function __construct(public readonly ChunkedUpload $upload, public readonly FilesystemAdapter $disk) {}
 
-    public static function take(string $uploadId): self
+    public static function take(string $uploadId, ?Model $owner = null): self
     {
-        $upload = ChunkedUpload::where('upload_id', $uploadId)->lockForUpdate()->first();
+        $upload = static::owned(ChunkedUpload::where('upload_id', $uploadId), $owner)->lockForUpdate()->first();
 
         if (! $upload || $upload->status !== ChunkedUpload::STATUS_COMPLETED || ! $upload->destination_path) {
             throw self::error('The uploaded file is not ready yet, or was already used. Upload it again.');
@@ -34,6 +40,30 @@ class FinishedUpload
         }
 
         return $file;
+    }
+
+    /**
+     * Narrows a chunked_uploads query to one owner's uploads (null = the admin panel's, which have none).
+     *
+     * @param  Builder<ChunkedUpload>  $query
+     * @return Builder<ChunkedUpload>
+     */
+    public static function owned(Builder $query, ?Model $owner): Builder
+    {
+        return $owner
+            ? $query->where('owner_type', $owner->getMorphClass())->where('owner_id', $owner->getKey())
+            : $query->whereNull('owner_type');
+    }
+
+    /** The original file name, as the uploader's computer had it. */
+    public function name(): string
+    {
+        return $this->upload->original_name;
+    }
+
+    public function size(): int
+    {
+        return (int) $this->upload->total_bytes;
     }
 
     public function path(): string

@@ -25,6 +25,7 @@ class EnrollmentResource extends JsonResource
             'completed_at' => $this->completed_at?->toIso8601String(),
             // videos, recordings and resources lock after this (null = never)
             'access_expires_at' => $this->access_expires_at?->toIso8601String(),
+            'has_access' => $this->hasContentAccess(),   // false = the access period has ended
             'renewal' => app(RenewalService::class)->summary($this->resource),
             'course' => [
                 'id' => $this->course_list_id,

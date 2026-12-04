@@ -55,7 +55,9 @@ class CourseDetailResource extends JsonResource
                     'objective' => $module->objective,
                     'items' => $module->items->countBy(fn ($i) => $i->item_type->value)->all(),
                     'previews' => $module->items->where('is_preview', true)
-                        ->filter(fn ($i) => $i->item_type === ItemType::Recorded && $i->content)
+                        // only a preview that can actually play (an uploaded file or a link)
+                        ->filter(fn ($i) => $i->item_type === ItemType::Recorded && $i->content
+                            && ($i->content->hasStoredFile() || $i->content->file_url))
                         ->map(fn ($i) => [
                             'name' => $i->content->name,
                             'thumbnail' => $i->content->thumbnail_url,
