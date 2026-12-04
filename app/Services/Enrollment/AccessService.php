@@ -5,7 +5,6 @@ namespace App\Services\Enrollment;
 use App\Models\CourseModuleItem;
 use App\Models\Enrollment;
 use App\Models\Student;
-use Illuminate\Support\Collection;
 
 /**
  * Can this student open this curriculum item right now? check() answers with OK or the reason
@@ -44,11 +43,6 @@ class AccessService
             ->first();
     }
 
-    public function canOpen(?Enrollment $enrollment, CourseModuleItem $item): bool
-    {
-        return $this->check($enrollment, $item) === self::OK;
-    }
-
     /** @return string one of the constants above */
     public function check(?Enrollment $enrollment, CourseModuleItem $item): string
     {
@@ -69,27 +63,5 @@ class AccessService
         }
 
         return $result;
-    }
-
-    /**
-     * Item ids not offered to this batch: every class row (live / recorded) or exam row the batch
-     * has for that item is cancelled. An item with a cancelled row AND a newer live row still counts.
-     *
-     * @return list<int>
-     */
-    public function cancelledItemIds(Enrollment $enrollment): array
-    {
-        return CourseMap::for($enrollment)->cancelledItemIds();
-    }
-
-    /**
-     * Every active item of the enrollment's course, in course order (stage, module, item), with
-     * hidden stages / modules and items cancelled for the batch left out.
-     *
-     * @return Collection<int, CourseModuleItem>
-     */
-    public function courseItems(Enrollment $enrollment): Collection
-    {
-        return CourseMap::for($enrollment)->items();
     }
 }

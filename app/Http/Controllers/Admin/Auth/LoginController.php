@@ -11,6 +11,7 @@ use App\Models\UserLoginInfo;
 use App\Services\Auth\LoginChallengeService;
 use App\Services\Messaging\MessageService;
 use App\Support\Mask;
+use App\Support\UserAgent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -363,25 +364,7 @@ class LoginController extends Controller
 
         $this->queueDeviceCookie($deviceId, $request);
 
-        $agent = (string) $request->userAgent();
-
-        $browser = match (true) {
-            str_contains($agent, 'Edg/') => 'Edge',
-            str_contains($agent, 'OPR/') || str_contains($agent, 'Opera') => 'Opera',
-            str_contains($agent, 'Firefox/') => 'Firefox',
-            str_contains($agent, 'Chrome/') => 'Chrome',
-            str_contains($agent, 'Safari/') => 'Safari',
-            default => 'Browser',
-        };
-
-        $platform = match (true) {
-            str_contains($agent, 'Android') => 'Android',
-            str_contains($agent, 'iPhone') || str_contains($agent, 'iPad') => 'iOS',
-            str_contains($agent, 'Windows') => 'Windows',
-            str_contains($agent, 'Mac OS') => 'macOS',
-            str_contains($agent, 'Linux') => 'Linux',
-            default => 'Unknown',
-        };
+        [$browser, $platform] = UserAgent::describe((string) $request->userAgent());
 
         return [
             'device_id' => $deviceId,

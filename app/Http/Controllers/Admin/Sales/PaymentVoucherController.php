@@ -57,15 +57,7 @@ class PaymentVoucherController extends Controller
         $message = 'Voucher created.';
 
         if ($request->boolean('notify', true)) {
-            try {
-                $messages->send(MessageChannel::Email, $voucher->student->email, 'voucher-code', [
-                    'name' => $voucher->student->name,
-                    'code' => $voucher->code,
-                    'amount_label' => $this->amountLabel($voucher),
-                    'expires_at' => $voucher->expires_at->format('d M Y'),
-                ], 'Your discount voucher - '.config('app.name'));
-                $voucher->update(['emailed_at' => now()]);
-            } catch (Throwable) {
+            if (!$this->email($voucher, $messages)) {
                 $message = 'Voucher created, but the email could not be sent. Use "Resend email" below.';
             }
         }
@@ -82,19 +74,9 @@ class PaymentVoucherController extends Controller
 
         $voucher->loadMissing('student');
 
-        try {
-            $messages->send(MessageChannel::Email, $voucher->student->email, 'voucher-code', [
-                'name' => $voucher->student->name,
-                'code' => $voucher->code,
-                'amount_label' => $this->amountLabel($voucher),
-                'expires_at' => $voucher->expires_at->format('d M Y'),
-            ], 'Your discount voucher - '.config('app.name'));
-            $voucher->update(['emailed_at' => now()]);
-
-            return back()->with('success', 'Voucher emailed to '.$voucher->student->email.'.');
-        } catch (Throwable) {
-            return back()->with('error', 'The email could not be sent. Please try again.');
-        }
+        return $this->email($voucher, $messages)
+            ? back()->with('success', 'Voucher emailed to '.$voucher->student->email.'.')
+            : back()->with('error', 'The email could not be sent. Please try again.');
     }
 
     /** PATCH /vouchers/{voucher}/cancel */
@@ -119,6 +101,25 @@ class PaymentVoucherController extends Controller
         $voucher->delete();
 
         return back()->with('success', 'Voucher deleted.');
+    }
+
+    /** Emails the voucher code to its student; false when sending failed. */
+    private function email(PaymentVoucher $voucher, MessageService $messages): bool
+    {
+        try {
+            $messages->send(MessageChannel::Email, $voucher->student->email, 'voucher-code', [
+                'name' => $voucher->student->name,
+                'code' => $voucher->code,
+                'amount_label' => $this->amountLabel($voucher),
+                'expires_at' => $voucher->expires_at->format('d M Y'),
+            ], 'Your discount voucher - '.config('app.name'));
+        } catch (Throwable) {
+            return false;
+        }
+
+        $voucher->update(['emailed_at' => now()]);
+
+        return true;
     }
 
     private function codeFor(?string $given): string

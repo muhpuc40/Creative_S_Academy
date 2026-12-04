@@ -144,12 +144,6 @@ class CourseMap
         return $this->allItems->get($itemId);
     }
 
-    /** @return list<int> items not offered to this batch (every class / exam row cancelled) */
-    public function cancelledItemIds(): array
-    {
-        return $this->cancelled;
-    }
-
     /** @return Collection<int, CourseCurriculum> active, not deleted stages, in course order */
     public function stages(): Collection
     {

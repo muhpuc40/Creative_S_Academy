@@ -54,13 +54,14 @@ class SubmissionController extends Controller
     /** GET /api/v1/student/assignments/{assignmentId} */
     public function assignment(Request $request, string $type, int $assignmentId): JsonResponse
     {
-        [$assignment, $enrollment, $refusal] = $this->find($request, BatchAssignment::find($assignmentId));
+        [$assignment, $enrollment, $refusal, $visible] = $this->find($request, BatchAssignment::find($assignmentId));
         if ($refusal) {
             return $refusal;
         }
 
-        $reason = $this->submissions->canSubmit($enrollment, $assignment);
+        // same answer as SubmissionService::canSubmit(), without checking access a second time
         $mine = $this->submissions->resultFor($enrollment, $assignment);
+        $reason = $visible === AccessService::OK ? $this->submissions->timing($assignment, $mine) : $visible;
 
         return response()->json(['data' => [
             'id' => $assignment->id,
@@ -88,13 +89,14 @@ class SubmissionController extends Controller
     /** GET /api/v1/student/exams/{examId}  -  the paper link appears once the exam has started. */
     public function exam(Request $request, string $type, int $examId): JsonResponse
     {
-        [$exam, $enrollment, $refusal] = $this->find($request, BatchExam::find($examId));
+        [$exam, $enrollment, $refusal, $visible] = $this->find($request, BatchExam::find($examId));
         if ($refusal) {
             return $refusal;
         }
 
-        $reason = $this->submissions->canSubmit($enrollment, $exam);
+        // same answer as SubmissionService::canSubmit(), without checking access a second time
         $mine = $this->submissions->resultFor($enrollment, $exam);
+        $reason = $visible === AccessService::OK ? $this->submissions->timing($exam, $mine) : $visible;
         $started = now()->gte($exam->startsAt());
 
         return response()->json(['data' => [
@@ -178,20 +180,21 @@ class SubmissionController extends Controller
     /**
      * The assignment / exam, the student's enrollment in its batch, and a refusal if they can't see it.
      *
-     * @return array{0: BatchAssignment|BatchExam|null, 1: ?Enrollment, 2: ?JsonResponse}
+     * @return array{0: BatchAssignment|BatchExam|null, 1: ?Enrollment, 2: ?JsonResponse, 3: string}
+     *         the last one is SubmissionService::visibility(): ok, or cancelled (still shown)
      */
     private function find(Request $request, BatchAssignment|BatchExam|null $work): array
     {
         if (!$work) {
-            return [null, null, $this->refuse(SubmissionService::NOT_FOUND)];
+            return [null, null, $this->refuse(SubmissionService::NOT_FOUND), SubmissionService::NOT_FOUND];
         }
 
         $enrollment = $this->submissions->enrollmentFor($request->user(), $work);
         $visible = $this->submissions->visibility($enrollment, $work);
 
         return $visible === AccessService::OK || $visible === SubmissionService::CANCELLED
-            ? [$work, $enrollment, null]
-            : [$work, $enrollment, $this->refuse($visible)];
+            ? [$work, $enrollment, null, $visible]
+            : [$work, $enrollment, $this->refuse($visible), $visible];
     }
 
     private function refuse(string $reason): JsonResponse

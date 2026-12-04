@@ -78,9 +78,4 @@ class Enrollment extends Model
     {
         return $this->access_expires_at === null || $this->access_expires_at->isFuture();
     }
-
-    public function isCompleted(): bool
-    {
-        return $this->completed_at !== null;
-    }
 }

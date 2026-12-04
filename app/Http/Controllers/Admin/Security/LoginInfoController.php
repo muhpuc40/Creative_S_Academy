@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\UserLoginInfo;
 use App\Models\UserDevice;
 use App\Support\Media;
+use App\Support\UserAgent;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -116,7 +117,7 @@ class LoginInfoController extends Controller
         }
 
         $row = $saved->get($login->user_type . '|' . $login->user_id . '|' . $login->device_id);
-        [$browser, $platform] = $this->detect((string) $login->user_agent);
+        [$browser, $platform] = UserAgent::describe((string) $login->user_agent);
         $date = fn($d) => $d?->format('d M Y, h:i A');
 
         return [
@@ -132,30 +133,6 @@ class LoginInfoController extends Controller
                 ['User agent', $login->user_agent],
             ],
         ];
-    }
-
-    /** @return array{0: string, 1: string} browser and platform from a user agent. */
-    private function detect(string $agent): array
-    {
-        $browser = match (true) {
-            str_contains($agent, 'Edg/') => 'Edge',
-            str_contains($agent, 'OPR/') || str_contains($agent, 'Opera') => 'Opera',
-            str_contains($agent, 'Firefox/') => 'Firefox',
-            str_contains($agent, 'Chrome/') => 'Chrome',
-            str_contains($agent, 'Safari/') => 'Safari',
-            default => 'Unknown browser',
-        };
-
-        $platform = match (true) {
-            str_contains($agent, 'Android') => 'Android',
-            str_contains($agent, 'iPhone') || str_contains($agent, 'iPad') => 'iOS',
-            str_contains($agent, 'Windows') => 'Windows',
-            str_contains($agent, 'Mac OS') => 'macOS',
-            str_contains($agent, 'Linux') => 'Linux',
-            default => 'Unknown OS',
-        };
-
-        return [$browser, $platform];
     }
 
     /** GET /security/login-info/{loginInfo}/location : IP to location (JSON for the modal). */
