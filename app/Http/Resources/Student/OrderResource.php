@@ -47,6 +47,15 @@ class OrderResource extends JsonResource
                     'paid_at' => $inst->paid_at?->toIso8601String(),
                 ])->values(),
             ])->values(),
+            // one per verified payment, plus a BDT 0 one for free courses; only on GET orders/{no}
+            'invoices' => $this->whenLoaded('invoices', fn () => $this->invoices->map(fn ($invoice) => [
+                'invoice_no' => $invoice->invoice_no,
+                'payment_id' => $invoice->payment_list_id,
+                'amount' => $invoice->amount,
+                'issued_at' => $invoice->issued_at->toIso8601String(),
+                'url' => $invoice->url(),
+                'download_url' => $invoice->downloadUrl(),
+            ])->values()),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

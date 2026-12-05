@@ -2,6 +2,7 @@
 
 // Loaded from routes/web.php INSIDE the admin group (login + active admin required).
 
+use App\Http\Controllers\Admin\Sales\InvoiceController;
 use App\Http\Controllers\Admin\Sales\OrderController;
 use App\Http\Controllers\Admin\Sales\PaymentAccountController;
 use App\Http\Controllers\Admin\Sales\PaymentComboController;
@@ -18,6 +19,7 @@ Route::get('payments', [PaymentVerificationController::class, 'index'])->name('a
 Route::get('payments/{payment}', [PaymentVerificationController::class, 'show'])->whereNumber('payment')->name('admin.payments.show');
 Route::patch('payments/{payment}/verify', [PaymentVerificationController::class, 'verify'])->whereNumber('payment')->name('admin.payments.verify');
 Route::patch('payments/{payment}/reject', [PaymentVerificationController::class, 'reject'])->whereNumber('payment')->name('admin.payments.reject');
+Route::post('invoices/{invoice}/resend', [InvoiceController::class, 'resend'])->whereNumber('invoice')->name('admin.invoices.resend');
 
 // Combo offers: several courses sold together
 Route::get('combos', [PaymentComboController::class, 'index'])->name('admin.combos.index');

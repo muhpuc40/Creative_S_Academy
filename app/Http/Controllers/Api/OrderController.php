@@ -42,7 +42,7 @@ class OrderController extends Controller
     public function show(Request $request, string $type, string $orderNo): JsonResponse
     {
         $order = $request->user()->orders()
-            ->with(['items.course:id,title,thumbnail', 'items.batch:id,name', 'items.installments'])
+            ->with(['items.course:id,title,thumbnail', 'items.batch:id,name', 'items.installments', 'invoices' => fn ($q) => $q->orderBy('id')])
             ->where('order_no', $orderNo)
             ->first() ?? abort(404, 'Order not found.');
 

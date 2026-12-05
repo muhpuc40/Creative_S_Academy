@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Money a student says they sent (payment_list). One payment can cover several dues at once,
@@ -56,5 +57,11 @@ class Payment extends Model
     public function installments(): HasMany
     {
         return $this->hasMany(OrderItemInstallment::class, 'payment_id');
+    }
+
+    /** The invoice made when this payment was verified. */
+    public function invoice(): HasOne
+    {
+        return $this->hasOne(Invoice::class, 'payment_list_id');
     }
 }

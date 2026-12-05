@@ -125,6 +125,35 @@
                     </x-admin.table>
                 @endif
             </x-admin.card>
+
+            <x-admin.card title="Invoices" :padded="false">
+                @if ($order->invoices->isEmpty())
+                    <x-admin.empty-state icon="file" title="No invoice yet" message="An invoice is made for every verified payment (and a BDT 0 one for free courses)." />
+                @else
+                    <x-admin.table>
+                        <x-slot:head>
+                            <th>Invoice</th>
+                            <th class="text-right">Amount</th>
+                            <th>Sent</th>
+                            <th class="text-right">Actions</th>
+                        </x-slot:head>
+                        @foreach ($order->invoices as $invoice)
+                            <tr>
+                                <td class="whitespace-nowrap">
+                                    <div class="font-medium text-slate-900">{{ $invoice->invoice_no }}</div>
+                                    <div class="text-xs text-slate-500">{{ $invoice->issued_at->format('d M Y, h:i A') }}</div>
+                                </td>
+                                <td class="whitespace-nowrap text-right font-medium text-slate-900">{{ $tk($invoice->amount) }}</td>
+                                <td class="whitespace-nowrap text-xs text-slate-500">
+                                    <div>Email: {{ $invoice->emailed_at?->format('d M, h:i A') ?? 'not sent yet' }}</div>
+                                    <div>SMS: {{ $invoice->sms_sent_at?->format('d M, h:i A') ?? 'not sent yet' }}</div>
+                                </td>
+                                <td><x-admin.invoice-actions :invoice="$invoice" compact class="justify-end" /></td>
+                            </tr>
+                        @endforeach
+                    </x-admin.table>
+                @endif
+            </x-admin.card>
         </div>
 
         {{-- side: who and how much --}}

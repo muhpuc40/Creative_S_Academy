@@ -41,7 +41,7 @@ class PaymentVerificationController extends Controller
     {
         $payment->load([
             'student', 'order.items.course', 'account', 'verifier',
-            'installments.item.course', 'installments.item.batch',
+            'installments.item.course', 'installments.item.batch', 'invoice',
         ]);
 
         return view('admin.payments.show', ['payment' => $payment]);

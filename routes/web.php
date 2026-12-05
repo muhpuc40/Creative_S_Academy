@@ -3,10 +3,22 @@
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\ContentFileController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\StudentMediaController;
 use App\Http\Middleware\EnsureAdminIsActive;
 use App\Http\Middleware\LockAdminLoginChallenge;
 use Illuminate\Support\Facades\Route;
+
+// Public invoice page + PDF (the token is the key). On the server INVOICE_DOMAIN is set:
+// https://invoice.creative-s-academy.com/{token}. Locally: APP_URL/invoice/{token}.
+$invoiceRoutes = function () {
+    Route::get('{token}', [InvoiceController::class, 'show'])->name('invoice.show');
+    Route::get('{token}/download', [InvoiceController::class, 'download'])->name('invoice.download');
+};
+(config('invoice.domain') ? Route::domain(config('invoice.domain')) : Route::prefix('invoice'))
+    ->where(['token' => '[a-z0-9]{20}'])
+    ->middleware('throttle:60,1,invoice')
+    ->group($invoiceRoutes);
 
 // A free preview video for the public course page. Only works with the temporary signed
 // link the course API hands out (CourseContent::previewUrl()), and only until it expires.

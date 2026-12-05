@@ -7,7 +7,11 @@
         @yield('content')
 
         <p style="margin-top:24px;font-size:12px;color:#6b7280;">
-            If you did not request this, you can ignore this message.
+            @hasSection('footer')
+                @yield('footer')
+            @else
+                If you did not request this, you can ignore this message.
+            @endif
         </p>
     </div>
 </body>

@@ -122,6 +122,20 @@
         <div class="space-y-6">
             <x-admin.student-card :student="$payment->student" />
 
+            @if ($invoice = $payment->invoice)
+                <x-admin.card title="Invoice">
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                        <span class="font-medium text-slate-900">{{ $invoice->invoice_no }}</span>
+                        <span class="text-xs text-slate-500">{{ $invoice->issued_at->format('d M Y') }}</span>
+                    </div>
+                    <x-admin.info-list :items="[
+        'Email' => $invoice->emailed_at ? 'Sent ' . $invoice->emailed_at->format('d M Y, h:i A') : 'Not sent yet',
+        'SMS' => $invoice->sms_sent_at ? 'Sent ' . $invoice->sms_sent_at->format('d M Y, h:i A') : 'Not sent yet',
+    ]" />
+                    <x-admin.invoice-actions :invoice="$invoice" class="mt-4" />
+                </x-admin.card>
+            @endif
+
             <x-admin.card title="Order">
                 <x-slot:actions>
                     <x-admin.button :href="route('admin.orders.show', $order)" variant="secondary"

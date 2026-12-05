@@ -20,6 +20,7 @@ use App\Models\PaymentCombo;
 use App\Models\PaymentVoucher;
 use App\Models\Student;
 use App\Services\Enrollment\EnrollmentService;
+use App\Services\Invoice\InvoiceService;
 use App\Services\Notification\StudentNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,6 +35,7 @@ class CheckoutService
     public function __construct(
         private readonly EnrollmentService $enrollment,
         private readonly StudentNotifier $notifier,
+        private readonly InvoiceService $invoices,
     )
     {
     }
@@ -319,6 +321,7 @@ class CheckoutService
             }
         }
 
+        $this->invoices->forFreeDues($order);   // BDT 0 invoice, if anything in it was free
         $this->notifier->coursesOpened($student->id, $opened);
 
         if ($priced['voucher']) {

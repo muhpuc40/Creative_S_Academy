@@ -13,6 +13,7 @@ use App\Models\OrderItemInstallment;
 use App\Models\Payment;
 use App\Models\Student;
 use App\Services\Enrollment\EnrollmentService;
+use App\Services\Invoice\InvoiceService;
 use App\Services\Notification\StudentNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +32,7 @@ class PaymentService
     public function __construct(
         private readonly EnrollmentService $enrollment,
         private readonly StudentNotifier $notifier,
+        private readonly InvoiceService $invoices,
     ) {
     }
 
@@ -199,6 +201,7 @@ class PaymentService
                 }
             }
 
+            $this->invoices->forPayment($payment);
             $this->notifier->paymentVerified($payment, $order, $opened, $renewed);
 
             return $payment->fresh(['installments.item.course', 'order']);

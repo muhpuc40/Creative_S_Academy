@@ -1,0 +1,1 @@
+{!! $issuer !!}: @if ($free)order {!! $orderNo !!} is confirmed (free).@else{!! $amount !!} received for order {!! $orderNo !!}.@endif Invoice: {!! $url !!}

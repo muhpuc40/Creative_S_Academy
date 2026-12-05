@@ -58,6 +58,8 @@ class OrderController extends Controller
             'items.course:id,title,slug', 'items.batch:id,name,start_date', 'items.installments', 'items.enrollment',
             'payments' => fn ($q) => $q->latest('id'),
             'payments.installments',
+            'invoices' => fn ($q) => $q->orderBy('id'),
+            'invoices.student:id,name',
         ]);
 
         return view('admin.orders.show', ['order' => $order]);
