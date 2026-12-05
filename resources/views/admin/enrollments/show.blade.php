@@ -25,9 +25,7 @@
                 @if ($enrollment->last_activity_at) · Last active {{ $enrollment->last_activity_at->diffForHumans() }} @endif
             </p>
         </div>
-        <x-admin.button :href="$enrollment->batch ? route('admin.batches.show', $enrollment->batch).'#students' : route('admin.batches.index')" variant="secondary" class="shrink-0">
-            <x-admin.icon name="arrow-left" class="size-4" /> Back
-        </x-admin.button>
+        <x-admin.back-button :fallback="$enrollment->batch ? route('admin.batches.show', $enrollment->batch).'#students' : route('admin.batches.index')" class="shrink-0" />
     </div>
 
     @if ($errors->any())

@@ -17,7 +17,11 @@
             @endif
         </div>
         <div class="min-w-0 space-y-0.5">
-            <p class="truncate font-medium text-slate-900">{{ $student?->name ?? 'Student removed' }}</p>
+            @if ($student?->exists && ! $student->trashed())
+                <a href="{{ route('admin.students.show', $student) }}" class="block truncate font-medium text-slate-900 hover:text-indigo-600">{{ $student->name }}</a>
+            @else
+                <p class="truncate font-medium text-slate-900">{{ $student?->name ?? 'Student removed' }}</p>
+            @endif
             @if ($student?->email)
                 <p class="truncate text-sm text-slate-500">{{ $student->email }}</p>
             @endif

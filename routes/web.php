@@ -79,6 +79,7 @@ Route::middleware(['auth', EnsureAdminIsActive::class])->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('admin.logout');
 
     require __DIR__ . '/admin-account.php';
+    require __DIR__ . '/people/students.php';
     require __DIR__ . '/admin-courses.php';
     require __DIR__ . '/admin-batches.php';
     require __DIR__ . '/admin-sales.php';

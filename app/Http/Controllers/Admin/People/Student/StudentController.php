@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Controllers\Admin\People\Student;
+
+use App\Enums\UserStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\People\StudentRequest;
+use App\Models\Student;
+use App\Support\Media;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/** People > Students: the list, adding a student, and one student's page (Profile, Enrollments, Orders, Payments, Action). */
+class StudentController extends Controller
+{
+    /** GET /people/students */
+    public function index(Request $request): View
+    {
+        $status = in_array($request->input('status'), ['active', 'suspended'], true) ? $request->input('status') : null;
+
+        $students = Student::query()
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = '%'.trim((string) $request->input('q')).'%';
+                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term)
+                    ->orWhere('phone', 'like', $term)->orWhere('roll', 'like', $term));
+            })
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.people.students.index', compact('students', 'status'));
+    }
+
+    /** GET /people/students/create */
+    public function create(): View
+    {
+        return view('admin.people.students.create');
+    }
+
+    /** POST /people/students - active and verified at once; the OTP still applies on their first device. */
+    public function store(StudentRequest $request): RedirectResponse
+    {
+        $student = new Student($request->safe()->only(['name', 'email', 'phone', 'password', 'roll', 'date_of_birth', 'gender', 'address']));
+        $student->status = UserStatus::Active;
+        $student->forceFill(['verified_at' => now(), 'verified_channel' => 'admin']);
+        if ($request->hasFile('avatar')) {
+            $student->avatar = Media::store($request->file('avatar'), 'avatars');
+        }
+        $student->save();
+
+        return redirect()->route('admin.students.show', $student)->with('success', 'Student added.');
+    }
+
+    /** GET /people/students/{student} */
+    public function show(Student $student): View
+    {
+        $student->load([
+            'enrollments' => fn ($q) => $q->with(['course:id,title', 'batch:id,name'])->latest('enrolled_at'),
+            'orders' => fn ($q) => $q->with('voucher:id,code')->latest('id'),
+            'payments' => fn ($q) => $q->with(['order:id,order_no', 'verifier:id,name'])->latest('id'),
+        ]);
+
+        return view('admin.people.students.show', [
+            'student' => $student,
+            'devices' => $student->devices()->active()->count(),
+        ]);
+    }
+
+    /** PUT /people/students/{student} - the Profile tab. */
+    public function update(StudentRequest $request, Student $student): RedirectResponse
+    {
+        $student->fill($request->safe()->only(['name', 'email', 'phone', 'roll', 'date_of_birth', 'gender', 'address']));
+
+        if ($request->boolean('verified') !== ($student->verified_at !== null)) {
+            $student->forceFill($request->boolean('verified')
+                ? ['verified_at' => now(), 'verified_channel' => 'admin']
+                : ['verified_at' => null, 'verified_channel' => null]);
+        }
+
+        if ($request->hasFile('avatar')) {
+            Media::delete($student->avatar);
+            $student->avatar = Media::store($request->file('avatar'), 'avatars');
+        } elseif ($request->boolean('remove_avatar')) {
+            Media::delete($student->avatar);
+            $student->avatar = null;
+        }
+
+        $student->save();
+
+        return back()->with('success', 'Profile saved.');
+    }
+}

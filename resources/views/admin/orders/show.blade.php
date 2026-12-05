@@ -16,9 +16,7 @@
             </div>
             <p class="mt-1 text-sm text-slate-500">Placed {{ $order->created_at->format('d M Y, h:i A') }}</p>
         </div>
-        <x-admin.button :href="route('admin.orders.index')" variant="secondary" class="shrink-0">
-            <x-admin.icon name="arrow-left" class="size-4" /> Back
-        </x-admin.button>
+        <x-admin.back-button :fallback="route('admin.orders.index')" class="shrink-0" />
     </div>
 
     @if ($order->status->value === 'pending' && $order->expires_at)

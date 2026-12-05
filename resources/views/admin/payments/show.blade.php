@@ -22,9 +22,7 @@
         </div>
 
         <div class="flex shrink-0 flex-wrap gap-2">
-            <x-admin.button :href="route('admin.payments.index')" variant="secondary">
-                <x-admin.icon name="arrow-left" class="size-4" /> Back
-            </x-admin.button>
+            <x-admin.back-button :fallback="route('admin.payments.index')" />
             @if ($pending)
                 <form method="POST" action="{{ route('admin.payments.verify', $payment) }}"
                     onsubmit="return confirm('Verify this payment? The dues it covers will be marked paid.')">
