@@ -62,6 +62,14 @@ class PaymentVoucher extends Model
         return $this->status === VoucherStatus::Active && ! $this->isExpired();
     }
 
+    /** "500 Tk off" / "10% off" - for the email and the student's notification. */
+    public function amountLabel(): string
+    {
+        return $this->amount_type === AmountType::Percent
+            ? rtrim(rtrim((string) $this->amount, '0'), '.').'% off'
+            : number_format((float) $this->amount).' Tk off';
+    }
+
     /** Discount in taka for an order of this total. Never more than the total. */
     public function amountFor(float $total): float
     {

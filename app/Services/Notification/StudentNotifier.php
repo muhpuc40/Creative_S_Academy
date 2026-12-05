@@ -11,6 +11,7 @@ use App\Models\Enrollment;
 use App\Models\EnrollmentResult;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentVoucher;
 use App\Models\Student;
 use App\Notifications\StudentAlert;
 use Carbon\CarbonInterface;
@@ -29,6 +30,7 @@ use Illuminate\Support\Str;
 class StudentNotifier
 {
     private const MY_COURSES = '/dashboard/courses';
+    private const COURSES = '/courses';
 
     // ------------------------------------------------------------------ payments
 
@@ -176,6 +178,14 @@ class StudentNotifier
     }
 
     /** @param int|Student|Collection<int, Student> $to */
+    /** An admin made a voucher for this student. Opens the course list, where they can pick a course to use it on. */
+    public function voucherGiven(PaymentVoucher $voucher): void
+    {
+        $body = "Use code {$voucher->code} at checkout to get {$voucher->amountLabel()}."
+            .($voucher->expires_at ? ' Valid until '.$voucher->expires_at->format('j M Y').'.' : '');
+        $this->send($voucher->student_id, new StudentAlert('voucher_given', 'You got a voucher', $body, self::COURSES));
+    }
+
     private function send(int|Student|Collection $to, StudentAlert $alert): void
     {
         $alert = new StudentAlert($alert->kind, Str::limit($alert->title, 150), Str::limit($alert->body, 600), $alert->url);

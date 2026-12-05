@@ -11,7 +11,7 @@ use Illuminate\Notifications\Notification;
  *
  *   kind   saved as the row's `type`: payment_verified, payment_rejected, courses_opened,
  *          access_extended, access_ending, exam_result, assignment_graded, class_added,
- *          class_changed, class_cancelled (the website picks the icon from it)
+ *          class_changed, class_cancelled, voucher_given (the website picks the icon from it)
  *   url    a website path the message opens, e.g. /dashboard/payments/CSA-2611-0001
  */
 class StudentAlert extends Notification

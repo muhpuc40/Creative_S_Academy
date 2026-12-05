@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\PaymentVoucherRequest;
 use App\Models\PaymentVoucher;
 use App\Models\Student;
 use App\Services\Messaging\MessageService;
+use App\Services\Notification\StudentNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -45,7 +46,7 @@ class PaymentVoucherController extends Controller
     }
 
     /** POST /vouchers */
-    public function store(PaymentVoucherRequest $request, MessageService $messages): RedirectResponse
+    public function store(PaymentVoucherRequest $request, MessageService $messages, StudentNotifier $notifier): RedirectResponse
     {
         $data = $request->safe()->except(['notify', 'code']);
         $data['code'] = $this->codeFor($request->input('code'));
@@ -53,6 +54,7 @@ class PaymentVoucherController extends Controller
 
         $voucher = PaymentVoucher::create($data);
         $voucher->load('student');
+        $notifier->voucherGiven($voucher);   // always: bell + browser notification (the email below is optional)
 
         $message = 'Voucher created.';
 
@@ -110,7 +112,7 @@ class PaymentVoucherController extends Controller
             $messages->send(MessageChannel::Email, $voucher->student->email, 'voucher-code', [
                 'name' => $voucher->student->name,
                 'code' => $voucher->code,
-                'amount_label' => $this->amountLabel($voucher),
+                'amount_label' => $voucher->amountLabel(),
                 'expires_at' => $voucher->expires_at->format('d M Y'),
             ], 'Your discount voucher - '.config('app.name'));
         } catch (Throwable) {
@@ -135,10 +137,4 @@ class PaymentVoucherController extends Controller
         return $code;
     }
 
-    private function amountLabel(PaymentVoucher $voucher): string
-    {
-        return $voucher->amount_type->value === 'percent'
-            ? rtrim(rtrim((string) $voucher->amount, '0'), '.').'% off'
-            : number_format((float) $voucher->amount).' Tk off';
-    }
 }
