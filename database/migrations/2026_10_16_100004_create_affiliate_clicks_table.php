@@ -17,9 +17,11 @@ return new class extends Migration {
             $table->string('user_agent', 255)->nullable();
             $table->string('referer', 500)->nullable();
             $table->string('landing_url', 500)->nullable();
+            $table->string('landing_path', 255)->nullable();               // path only: "/", "/combos/web-pack", "/courses/x"
             $table->timestamp('created_at')->useCurrent();
 
             $table->index(['affiliate_id', 'created_at']);
+            $table->index(['affiliate_id', 'landing_path']);
         });
     }
 

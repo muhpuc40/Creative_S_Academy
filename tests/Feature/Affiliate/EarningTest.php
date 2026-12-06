@@ -1,0 +1,139 @@
+<?php
+
+namespace Tests\Feature\Affiliate;
+
+use App\Enums\AffiliateStatus;
+use App\Enums\AttributionStatus;
+use App\Enums\CommissionStatus;
+use App\Models\Admin;
+use App\Models\Affiliate;
+use App\Models\AffiliateAttribution;
+use App\Models\AffiliateClick;
+use App\Models\AffiliateCommission;
+use App\Models\AffiliatePayout;
+use App\Models\AffiliateProfile;
+use App\Models\AffiliateSetting;
+use App\Models\Batch;
+use App\Models\Course;
+use App\Models\Order;
+use App\Models\PaymentAccount;
+use App\Models\Student;
+use App\Services\Checkout\CheckoutService;
+use App\Services\Payment\PaymentService;
+use Database\Seeders\BatchDemoSeeder;
+use Database\Seeders\CourseDemoSeeder;
+use Database\Seeders\DemoUsersSeeder;
+use Database\Seeders\PaymentAccountDemoSeeder;
+use Database\Seeders\UserTypeDeviceLimitSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class EarningTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Student $student;
+    private Affiliate $affiliate;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([UserTypeDeviceLimitSeeder::class, DemoUsersSeeder::class, CourseDemoSeeder::class, BatchDemoSeeder::class, PaymentAccountDemoSeeder::class]);
+        AffiliateSetting::current()->update(['is_active' => true, 'commission_type' => 'percent', 'commission_value' => 10, 'hold_days' => 7]);
+
+        $this->affiliate = $this->makeAffiliate('rahim.aff@example.com', '01812340001', 'RAHIMX1');
+        $this->student = Student::create(['name' => 'Nusrat Jahan', 'email' => 'nusrat@example.com', 'phone' => '01812345678', 'password' => 'secret123', 'status' => 'active', 'verified_at' => now(), 'verified_channel' => 'email']);
+        $click = AffiliateClick::create(['affiliate_id' => $this->affiliate->id, 'visitor_token' => 'v1', 'landing_path' => '/']);
+        AffiliateAttribution::create(['affiliate_id' => $this->affiliate->id, 'student_id' => $this->student->id, 'affiliate_click_id' => $click->id,
+            'visitor_token' => 'v1', 'status' => AttributionStatus::Open, 'expires_at' => now()->addDays(30)]);
+    }
+
+    private function makeAffiliate(string $email, string $phone, string $code): Affiliate
+    {
+        $affiliate = Affiliate::forceCreate(['name' => 'Aff', 'email' => $email, 'phone' => $phone, 'password' => Hash::make('secret123'), 'verified_at' => now()]);
+        AffiliateProfile::create(['affiliate_id' => $affiliate->id, 'ref_code' => $code, 'status' => AffiliateStatus::Approved]);
+
+        return $affiliate;
+    }
+
+    private function pay(Order $order, array $installmentIds, string $trx): void
+    {
+        $amount = (float) $order->items->flatMap->installments->whereIn('id', $installmentIds)->sum('amount');
+        $payment = app(PaymentService::class)->submit($this->student, $order->id, $installmentIds, [
+            'amount' => $amount, 'method' => 'mfs', 'trx_id' => $trx, 'payment_account_id' => PaymentAccount::where('method', 'mfs')->value('id'), 'sender_account' => '01812345678',
+        ]);
+        app(PaymentService::class)->verify(Admin::firstOrFail(), $payment);
+    }
+
+    public function test_a_sale_from_first_payment_to_paid_out(): void
+    {
+        $course = Course::where('slug', 'full-stack-web-development')->firstOrFail();
+        $order = app(CheckoutService::class)->checkout($this->student, null, [['course_id' => $course->id, 'batch_id' => Batch::where('course_list_id', $course->id)->value('id'), 'payment_plan' => 'installment']], null);
+        $dues = $order->items->first()->installments->sortBy('sequence')->values();
+        $net = (float) $order->items->first()->net_price;
+        $token = $this->affiliate->createToken('t')->plainTextToken;
+        $earn = round($net * 0.1, 2);
+        $earn = fmod($earn, 1.0) == 0.0 ? (int) $earn : $earn; // JSON has no ".0"
+
+        $this->withToken($token)->getJson('/api/v1/affiliate/earnings')->assertOk()->assertJsonPath('summary.sales', 0)->assertJsonPath('data', []);
+
+        // first installment verified: a sale, waiting for the rest
+        $this->pay($order, [$dues[0]->id], 'TRX1');
+        $res = $this->getJson('/api/v1/affiliate/earnings')->assertOk()
+            ->assertJsonPath('summary.sales', 1)
+            ->assertJsonPath('summary.total', $earn)
+            ->assertJsonPath('summary.waiting', $earn)
+            ->assertJsonPath('summary.ready', 0)
+            ->assertJsonPath('data.0.status', 'waiting')
+            ->assertJsonPath('data.0.order_no', $order->order_no)
+            ->assertJsonPath('data.0.student', 'Nusrat J.')
+            ->assertJsonPath('data.0.email', 'nusrat@example.com')
+            ->assertJsonPath('data.0.course', 'Full Stack Web Development')
+            ->assertJsonPath('data.0.installments_paid', 1)
+            ->assertJsonPath('data.0.installments_total', $dues->count())
+            ->assertJsonPath('data.0.rate_type', 'percent');
+        $id = $res->json('data.0.id');
+
+        $detail = $this->getJson("/api/v1/affiliate/earnings/{$id}")->assertOk()
+            ->assertJsonPath('data.installments.0.status', 'paid')
+            ->assertJsonPath('data.installments.0.due', 'At enrollment')
+            ->assertJsonPath('data.installments.1.status', 'unpaid')
+            ->assertJsonPath('data.timeline.0.step', 'sold')
+            ->assertJsonPath('data.timeline.1.step', 'fully_paid')
+            ->assertJsonPath('data.timeline.1.done', false)
+            ->assertJsonPath('data.timeline.3.step', 'paid')
+            ->assertJsonMissingPath('data.phone');
+        $this->assertStringStartsWith('10% of ৳', $detail->json('data.calculation'));
+        $this->assertStringContainsString('Before “', $detail->json('data.installments.1.due'));
+
+        // the rest paid: on hold for hold_days, then ready
+        $rest = $dues->slice(1)->pluck('id')->all();
+        $this->pay($order->fresh(['items.installments']), $rest, 'TRX2');
+        $this->getJson('/api/v1/affiliate/earnings')->assertJsonPath('data.0.status', 'on_hold')->assertJsonPath('summary.waiting', $earn);
+        $this->getJson('/api/v1/affiliate/earnings?status=on_hold')->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/v1/affiliate/earnings?status=waiting')->assertJsonPath('meta.total', 0);
+
+        $this->travel(8)->days();
+        $this->getJson('/api/v1/affiliate/earnings')->assertJsonPath('data.0.status', 'ready')->assertJsonPath('summary.ready', $earn)
+            ->assertJsonPath('summary.waiting', 0);
+        $this->getJson("/api/v1/affiliate/earnings/{$id}")->assertJsonPath('data.timeline.1.done', true)->assertJsonPath('data.timeline.2.done', true);
+
+        // paid out
+        $commission = AffiliateCommission::findOrFail($id);
+        $payout = AffiliatePayout::create(['affiliate_id' => $this->affiliate->id, 'amount' => $commission->amount, 'method' => 'mfs', 'status' => 'paid', 'requested_at' => now()->subDay(), 'paid_at' => now(), 'trx_id' => 'PAYOUT77']);
+        $commission->update(['status' => CommissionStatus::Paid, 'affiliate_payout_id' => $payout->id, 'paid_at' => now()]);
+        $this->getJson('/api/v1/affiliate/earnings?period=all')->assertJsonPath('data.0.status', 'paid')->assertJsonPath('summary.paid', $earn);
+        $this->getJson("/api/v1/affiliate/earnings/{$id}")
+            ->assertJsonPath('data.timeline.3.step', 'requested')
+            ->assertJsonPath('data.timeline.4.step', 'paid')
+            ->assertJsonPath('data.timeline.4.trx_id', 'PAYOUT77');
+
+        // someone else's commission is not visible
+        $other = $this->makeAffiliate('karim.aff@example.com', '01812340002', 'KARIMX1');
+        $this->app['auth']->forgetGuards();
+        $this->withToken($other->createToken('t')->plainTextToken)->getJson("/api/v1/affiliate/earnings/{$id}")->assertNotFound();
+        $this->getJson('/api/v1/affiliate/earnings?period=all')->assertJsonPath('meta.total', 0);
+        $this->getJson('/api/v1/affiliate/earnings?status=nope')->assertUnprocessable();
+    }
+}

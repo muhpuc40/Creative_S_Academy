@@ -5,16 +5,14 @@ namespace App\Http\Controllers\Admin\Security;
 use App\Http\Controllers\Controller;
 use App\Models\UserLoginInfo;
 use App\Models\UserDevice;
+use App\Support\IpLocation;
 use App\Support\Media;
 use App\Support\UserAgent;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
-use Throwable;
 
 /** Login history of every account type, with a profile modal and an IP location modal. */
 class LoginInfoController extends Controller
@@ -145,35 +143,19 @@ class LoginInfoController extends Controller
         }
 
         // Localhost / private networks have no public location.
-        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        if (!IpLocation::isPublic($ip)) {
             return response()->json([
                 'ok' => false,
                 'message' => "{$ip} is a local or private address, so it has no public location. You see this when testing on localhost.",
             ]);
         }
 
-        $key = 'ip-geo:' . $ip;
-        $geo = Cache::get($key);
-
-        if (!$geo) {
-            try {
-                $response = Http::timeout(8)->acceptJson()->get('https://ipwho.is/' . $ip);
-                $json = $response->json();
-            } catch (Throwable $e) {
-                report($e);
-
-                return response()->json(['ok' => false, 'message' => 'The location service is not reachable right now. Try again later.']);
-            }
-
-            if (!$response->successful() || !($json['success'] ?? false)) {
-                return response()->json(['ok' => false, 'message' => 'The location service could not find this IP. ' . ($json['message'] ?? '')]);
-            }
-
-            $geo = $this->formatGeo($json);
-            Cache::put($key, $geo, now()->addDay());   // failed lookups are never cached
+        $json = IpLocation::lookup($ip);
+        if (!$json) {
+            return response()->json(['ok' => false, 'message' => 'The location service could not find this IP or is not reachable right now. Try again later.']);
         }
 
-        return response()->json($geo);
+        return response()->json($this->formatGeo($json));
     }
 
     /** Profile of the account (user table only) for the modal. null = account not found. */

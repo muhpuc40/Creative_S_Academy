@@ -26,6 +26,9 @@ class AffiliateClickTest extends TestCase
         $this->postJson('/api/v1/ref/RAHIM482/click', ['course_slug' => 'no-such-course'])->assertOk()->assertJsonPath('tracked', true);
         $this->postJson('/api/v1/ref/RAHIM482/click')->assertOk();
 
-        $this->assertSame([$course->id, null, null], AffiliateClick::orderBy('id')->pluck('course_list_id')->all());
+        $this->postJson('/api/v1/ref/RAHIM482/click', ['landing_url' => 'https://site.com/combos/web-pack/?ref=RAHIM482'])->assertOk();
+
+        $this->assertSame([$course->id, null, null, null], AffiliateClick::orderBy('id')->pluck('course_list_id')->all());
+        $this->assertSame('/combos/web-pack', AffiliateClick::latest('id')->value('landing_path'));
     }
 }

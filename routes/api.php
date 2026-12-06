@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Affiliate\CommissionRateController;
+use App\Http\Controllers\Api\Affiliate\EarningController;
+use App\Http\Controllers\Api\Affiliate\ReferralController;
 use App\Http\Controllers\Api\AffiliateClickController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckoutController;
@@ -62,6 +65,8 @@ Route::prefix('v1/{type}')->where(['type' => 'student|instructor|affiliate'])->g
         Route::get('me', [AuthController::class, 'me']);
         Route::get('devices', [DeviceController::class, 'index']);
         Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('profile', [AccountController::class, 'profile'])->middleware('throttle:20,1,account');
+        Route::put('password', [AccountController::class, 'password'])->middleware('throttle:10,1,account-password');
     });
 });
 
@@ -70,6 +75,9 @@ Route::prefix('v1/{type}')->where(['type' => 'affiliate'])
     ->middleware(['auth:sanctum', EnsureUserType::class, TrackDeviceActivity::class])
     ->group(function () {
         Route::get('commission-rate', [CommissionRateController::class, 'show']);
+        Route::get('referrals', [ReferralController::class, 'index'])->middleware('throttle:60,1,affiliate-referrals');
+        Route::get('earnings', [EarningController::class, 'index'])->middleware('throttle:60,1,affiliate-earnings');
+        Route::get('earnings/{commission}', [EarningController::class, 'show'])->whereNumber('commission')->middleware('throttle:60,1,affiliate-earnings');
     });
 
 Route::prefix('v1/{type}')->where(['type' => 'student'])

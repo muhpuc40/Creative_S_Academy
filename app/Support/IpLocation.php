@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Throwable;
+
+/**
+ * Where an IP address is, from ipwho.is (free, no key). Answers are cached for a day;
+ * failed lookups are not cached. Local and private addresses (localhost, 192.168.x.x) have no location.
+ */
+final class IpLocation
+{
+    public static function isPublic(?string $ip): bool
+    {
+        return $ip !== null && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    }
+
+    /**
+     * ipwho.is's full answer for a public IP, or null (not public, service down, IP not found).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function lookup(?string $ip, int $timeout = 8): ?array
+    {
+        if (!self::isPublic($ip)) {
+            return null;
+        }
+
+        $key = 'ip-location:' . $ip;
+        if ($cached = Cache::get($key)) {
+            return $cached;
+        }
+
+        try {
+            $response = Http::timeout($timeout)->acceptJson()->get('https://ipwho.is/' . $ip);
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        $json = $response->json();
+        if (!$response->successful() || !is_array($json) || !($json['success'] ?? false)) {
+            return null;
+        }
+
+        Cache::put($key, $json, now()->addDay());
+
+        return $json;
+    }
+
+    /** "Dhaka, Bangladesh" (or just the country), null when unknown. */
+    public static function cityCountry(?string $ip, int $timeout = 3): ?string
+    {
+        $geo = self::lookup($ip, $timeout);
+        $parts = array_filter([$geo['city'] ?? null, $geo['country'] ?? null], fn ($part) => is_string($part) && $part !== '');
+
+        return $parts ? implode(', ', array_unique($parts)) : null;
+    }
+}

@@ -41,6 +41,8 @@ class AffiliateCommission extends Model
         return $this->belongsTo(AffiliateConversion::class, 'affiliate_conversion_id');
     }
 
-    // payout() relation (affiliate_payout_id -> affiliate_payouts) is added by the future
-    // Payout API, once an AffiliatePayout model exists for that table.
+    public function payout(): BelongsTo
+    {
+        return $this->belongsTo(AffiliatePayout::class, 'affiliate_payout_id');
+    }
 }

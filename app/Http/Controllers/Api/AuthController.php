@@ -22,6 +22,7 @@ use App\Services\Auth\LoginChallengeService;
 use App\Services\Messaging\MessageService;
 use App\Services\Push\WebPush;
 use App\Support\Mask;
+use App\Support\Media;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -335,7 +336,7 @@ class AuthController extends Controller
 
         $data = [
             'user_type' => $user->userType(),
-            'user' => $user->only(['public_id', 'name', 'email', 'phone', 'avatar', 'status', 'last_login_at']),
+            'user' => [...$user->only(['public_id', 'name', 'email', 'phone', 'status', 'last_login_at']), 'avatar' => Media::url($user->avatar)],
         ];
 
         // the dashboard's notification bell: the unread badge; whether browser notifications are set up

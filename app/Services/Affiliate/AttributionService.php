@@ -50,6 +50,7 @@ class AttributionService
             'user_agent' => $request->userAgent() ? substr($request->userAgent(), 0, 255) : null,
             'referer' => $request->header('referer') ? substr($request->header('referer'), 0, 500) : null,
             'landing_url' => $landingUrl ? substr($landingUrl, 0, 500) : null,
+            'landing_path' => $this->landingPath($landingUrl),
         ]);
 
         return [
@@ -166,6 +167,16 @@ class AttributionService
     private function validCourseId(?int $courseId): ?int
     {
         return $courseId && Course::whereKey($courseId)->exists() ? $courseId : null;
+    }
+
+    /** "https://site.com/combos/web-pack/?ref=X" -> "/combos/web-pack" (filters "Home" and each combo page). */
+    private function landingPath(?string $url): ?string
+    {
+        if (!$url) {
+            return null;
+        }
+
+        return substr('/' . trim((string) parse_url($url, PHP_URL_PATH), '/'), 0, 255);
     }
 
     private function courseIdBySlug(?string $slug): ?int
