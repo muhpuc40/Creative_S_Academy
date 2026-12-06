@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Affiliate\CommissionRateController;
 use App\Http\Controllers\Api\AffiliateClickController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckoutController;
@@ -63,6 +64,13 @@ Route::prefix('v1/{type}')->where(['type' => 'student|instructor|affiliate'])->g
         Route::post('logout', [AuthController::class, 'logout']);
     });
 });
+
+// affiliate panel
+Route::prefix('v1/{type}')->where(['type' => 'affiliate'])
+    ->middleware(['auth:sanctum', EnsureUserType::class, TrackDeviceActivity::class])
+    ->group(function () {
+        Route::get('commission-rate', [CommissionRateController::class, 'show']);
+    });
 
 Route::prefix('v1/{type}')->where(['type' => 'student'])
     ->middleware(['auth:sanctum', EnsureUserType::class, TrackDeviceActivity::class])

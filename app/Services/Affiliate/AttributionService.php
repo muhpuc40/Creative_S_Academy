@@ -24,7 +24,7 @@ class AttributionService
      * ref code - the frontend just gets tracked=false and carries on with no affiliate cookie,
      * same "fail quiet" rule used for the public combo/course visibility.
      */
-    public function recordClick(string $refCode, Request $request, ?string $visitorToken, ?int $courseId, ?string $landingUrl): array
+    public function recordClick(string $refCode, Request $request, ?string $visitorToken, ?int $courseId, ?string $landingUrl, ?string $courseSlug = null): array
     {
         $settings = AffiliateSetting::current();
 
@@ -44,7 +44,7 @@ class AttributionService
 
         $click = AffiliateClick::create([
             'affiliate_id' => $profile->affiliate_id,
-            'course_list_id' => $this->validCourseId($courseId),
+            'course_list_id' => $this->validCourseId($courseId) ?? $this->courseIdBySlug($courseSlug),
             'visitor_token' => $token,
             'ip_hash' => $request->ip() ? hash('sha256', $request->ip()) : null,
             'user_agent' => $request->userAgent() ? substr($request->userAgent(), 0, 255) : null,
@@ -166,5 +166,10 @@ class AttributionService
     private function validCourseId(?int $courseId): ?int
     {
         return $courseId && Course::whereKey($courseId)->exists() ? $courseId : null;
+    }
+
+    private function courseIdBySlug(?string $slug): ?int
+    {
+        return $slug ? Course::where('slug', $slug)->value('id') : null;
     }
 }

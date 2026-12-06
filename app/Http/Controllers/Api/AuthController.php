@@ -330,7 +330,7 @@ class AuthController extends Controller
     // ------------------------------------------------------- after login
     public function me(Request $request): JsonResponse
     {
-        /** @var \App\Models\Admin|Student|\App\Models\Instructor $user */
+        /** @var \App\Models\Admin|Student|\App\Models\Instructor|Affiliate $user */
         $user = $request->user();
 
         $data = [
@@ -345,6 +345,15 @@ class AuthController extends Controller
                 'unread' => $user->unreadNotifications()->count(),
                 'push_available' => app(WebPush::class)->configured(),
                 'push_enabled' => PushSubscription::where('token_id', $user->currentAccessToken()->id)->exists(),
+            ];
+        }
+
+        // the affiliate panel: program status (pending | approved | rejected | suspended) and ref code
+        if ($user instanceof Affiliate) {
+            $profile = $user->profile;
+            $data['affiliate'] = [
+                'status' => $profile?->status?->value ?? AffiliateStatus::Pending->value,
+                'ref_code' => $profile?->ref_code,
             ];
         }
 
