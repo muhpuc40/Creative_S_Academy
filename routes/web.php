@@ -80,10 +80,12 @@ Route::middleware(['auth', EnsureAdminIsActive::class])->group(function () {
 
     require __DIR__ . '/admin-account.php';
     require __DIR__ . '/people/students.php';
+    require __DIR__ . '/people/instructors.php';
     require __DIR__ . '/admin-courses.php';
     require __DIR__ . '/admin-batches.php';
     require __DIR__ . '/admin-sales.php';
     require __DIR__ . '/admin-affiliate.php';
+    require __DIR__ . '/admin-payout.php';
     require __DIR__ . '/admin-communication.php';
     require __DIR__ . '/admin-website.php';
     require __DIR__ . '/admin-security.php';

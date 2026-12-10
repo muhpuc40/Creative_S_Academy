@@ -1,0 +1,16 @@
+<?php
+
+use App\Http\Controllers\Admin\People\Instructor\InstructorController;
+use Illuminate\Support\Facades\Route;
+
+// People > Instructors: the list; approve / reject a sign-up, suspend / reactivate an approved instructor.
+Route::prefix('people/instructors')->name('admin.instructors.')->group(function () {
+    Route::get('/', [InstructorController::class, 'index'])->name('index');
+
+    Route::prefix('{instructor}')->whereNumber('instructor')->group(function () {
+        Route::patch('approve', [InstructorController::class, 'approve'])->name('approve');
+        Route::patch('reject', [InstructorController::class, 'reject'])->name('reject');
+        Route::patch('suspend', [InstructorController::class, 'suspend'])->name('suspend');
+        Route::patch('reactivate', [InstructorController::class, 'reactivate'])->name('reactivate');
+    });
+});

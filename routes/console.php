@@ -1,16 +1,9 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Muhpuc40\Chunkit\Models\ChunkedUpload;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
-
 
 Schedule::command('orders:expire')->everySixHours()->withoutOverlapping();
 Schedule::command('security:check')->daily()->withoutOverlapping();
