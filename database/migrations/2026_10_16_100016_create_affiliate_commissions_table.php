@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        // Commission earned from one conversion. The rate is COPIED from affiliate_settings at the time of the sale.
+        // Commission earned from one conversion. The rate is COPIED from payout_settings (affiliate row) at the time of the sale.
         Schema::create('affiliate_commissions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('affiliate_id')->constrained('affiliates')->restrictOnDelete();

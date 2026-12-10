@@ -20,6 +20,10 @@ return new class extends Migration {
             $table->string('designation')->nullable();
             $table->text('bio')->nullable();
             $table->string('status', 20)->default('active')->index();
+            // pending | approved | rejected. Self sign-ups start pending until an admin decides; others are approved.
+            $table->string('approval_status', 20)->default('approved')->index();
+            $table->foreignId('approved_by')->nullable()->constrained('admins')->nullOnDelete();
+            $table->timestamp('approved_at')->nullable();
             $table->timestamp('last_login_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
