@@ -15,7 +15,7 @@ return [
         ['heading' => 'People'],
         ['label' => 'Students', 'route' => 'admin.students.index', 'icon' => 'users', 'match' => 'admin.students.*'],
         ['label' => 'Instructors', 'route' => 'admin.instructors.index', 'icon' => 'user', 'match' => 'admin.instructors.*'],
-        ['label' => 'Affiliates', 'route' => 'admin.affiliates.index', 'icon' => 'users', 'match' => 'admin.affiliates.*'],
+        ['label' => 'Affiliates', 'route' => 'admin.affiliates.index', 'icon' => 'share', 'match' => 'admin.affiliates.*'],
 
         ['heading' => 'Sales'],
         ['label' => 'Orders', 'route' => 'admin.orders.index', 'icon' => 'credit-card', 'match' => 'admin.orders.*'],

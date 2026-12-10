@@ -21,6 +21,7 @@ class StudentController extends Controller
         $status = in_array($request->input('status'), ['active', 'suspended'], true) ? $request->input('status') : null;
 
         $students = Student::query()
+            ->select(['id', 'name', 'email', 'phone', 'roll', 'status', 'created_at'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.trim((string) $request->input('q')).'%';
                 $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term)

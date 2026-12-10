@@ -39,14 +39,7 @@
                 @foreach ($students as $student)
                     <tr class="cursor-pointer hover:bg-slate-50" onclick="window.location='{{ route('admin.students.show', $student) }}'">
                         <td>
-                            <a href="{{ route('admin.students.show', $student) }}" class="flex items-center gap-3">
-                                @if ($student->avatarUrl())
-                                    <img src="{{ $student->avatarUrl() }}" alt="" class="size-9 shrink-0 rounded-full object-cover">
-                                @else
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-semibold uppercase text-indigo-600">{{ mb_substr($student->name, 0, 1) }}</span>
-                                @endif
-                                <span class="font-medium text-slate-900">{{ $student->name }}</span>
-                            </a>
+                            <a href="{{ route('admin.students.show', $student) }}" class="font-medium text-slate-900">{{ $student->name }}</a>
                         </td>
                         <td class="text-slate-600">{{ $student->email }}</td>
                         <td class="whitespace-nowrap text-slate-600">{{ $student->phone ?? '—' }}</td>
