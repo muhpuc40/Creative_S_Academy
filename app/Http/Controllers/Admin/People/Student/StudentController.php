@@ -6,6 +6,7 @@ use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\People\StudentRequest;
 use App\Models\Student;
+use App\Services\Notification\WelcomeService;
 use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,8 +40,8 @@ class StudentController extends Controller
         return view('admin.people.students.create');
     }
 
-    /** POST /people/students - active and verified at once; the OTP still applies on their first device. */
-    public function store(StudentRequest $request): RedirectResponse
+    /** POST /people/students - active and verified at once; the OTP still applies on their first device. Gets the welcome message + email. */
+    public function store(StudentRequest $request, WelcomeService $welcome): RedirectResponse
     {
         $student = new Student($request->safe()->only(['name', 'email', 'phone', 'password', 'roll', 'date_of_birth', 'gender', 'address']));
         $student->status = UserStatus::Active;
@@ -49,6 +50,7 @@ class StudentController extends Controller
             $student->avatar = Media::store($request->file('avatar'), 'avatars');
         }
         $student->save();
+        $welcome->welcome($student, byAdmin: true);
 
         return redirect()->route('admin.students.show', $student)->with('success', 'Student added.');
     }
@@ -79,15 +81,17 @@ class StudentController extends Controller
                 : ['verified_at' => null, 'verified_channel' => null]);
         }
 
+        $oldAvatar = $student->avatar;
         if ($request->hasFile('avatar')) {
-            Media::delete($student->avatar);
             $student->avatar = Media::store($request->file('avatar'), 'avatars');
         } elseif ($request->boolean('remove_avatar')) {
-            Media::delete($student->avatar);
             $student->avatar = null;
         }
 
         $student->save();
+        if ($student->avatar !== $oldAvatar) {
+            Media::delete($oldAvatar); // only after the new one is saved
+        }
 
         return back()->with('success', 'Profile saved.');
     }

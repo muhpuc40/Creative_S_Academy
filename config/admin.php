@@ -35,7 +35,9 @@ return [
 
         ['heading' => 'Affiliate'],
         ['label' => 'Affiliates', 'route' => 'admin.affiliates.index', 'icon' => 'users', 'match' => 'admin.affiliates.*'],
-        ['label' => 'Settings', 'route' => 'admin.affiliate-settings.edit', 'icon' => 'link', 'match' => 'admin.affiliate-settings.*'],
+
+        ['heading' => 'Payout'],
+        ['label' => 'Settings', 'route' => 'admin.payout-settings.edit', 'icon' => 'wallet', 'match' => 'admin.payout-settings.*'],
 
         ['heading' => 'Security'],
         ['label' => 'Device Limit', 'route' => 'admin.device-limits.index', 'icon' => 'sliders', 'match' => 'admin.device-limits.*'],

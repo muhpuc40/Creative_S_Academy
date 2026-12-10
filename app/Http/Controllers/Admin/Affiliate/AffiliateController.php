@@ -5,19 +5,24 @@ namespace App\Http\Controllers\Admin\Affiliate;
 use App\Enums\AffiliateStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AffiliateProfile;
+use App\Services\Notification\PanelNotifier;
+use App\Services\Notification\WelcomeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/** Each decision also reaches the affiliate: a bell message, and the welcome email once approved. */
 class AffiliateController extends Controller
 {
+    public function __construct(private PanelNotifier $notifier) {}
+
     /** GET /affiliates */
     public function index(Request $request): View
     {
         $filter = $request->input('status');
 
         $profiles = AffiliateProfile::query()
-            ->with('affiliate:id,name,email,status')
+            ->with(['affiliate:id,name,email,status', 'approvedBy:id,name'])
             ->when($request->filled('q'), function ($q) use ($request) {
                 $term = '%'.$request->input('q').'%';
                 $q->where('ref_code', 'like', $term)
@@ -35,7 +40,7 @@ class AffiliateController extends Controller
     }
 
     /** PATCH /affiliates/{profile}/approve - only a pending affiliate can be approved. */
-    public function approve(Request $request, AffiliateProfile $profile): RedirectResponse
+    public function approve(Request $request, AffiliateProfile $profile, WelcomeService $welcome): RedirectResponse
     {
         if ($profile->status !== AffiliateStatus::Pending) {
             return back()->with('error', 'Only a pending affiliate can be approved.');
@@ -46,6 +51,7 @@ class AffiliateController extends Controller
             'approved_by' => $request->user()->id,
             'approved_at' => now(),
         ]);
+        $welcome->approved($profile->affiliate);
 
         return back()->with('success', 'Affiliate approved.');
     }
@@ -62,6 +68,7 @@ class AffiliateController extends Controller
             'approved_by' => $request->user()->id,
             'approved_at' => now(),
         ]);
+        rescue(fn () => $this->notifier->rejected($profile->affiliate));
 
         return back()->with('success', 'Affiliate rejected.');
     }
@@ -74,6 +81,7 @@ class AffiliateController extends Controller
         }
 
         $profile->update(['status' => AffiliateStatus::Suspended]);
+        rescue(fn () => $this->notifier->suspended($profile->affiliate));
 
         return back()->with('success', 'Affiliate suspended.');
     }
@@ -86,6 +94,7 @@ class AffiliateController extends Controller
         }
 
         $profile->update(['status' => AffiliateStatus::Approved]);
+        rescue(fn () => $this->notifier->reactivated($profile->affiliate));
 
         return back()->with('success', 'Affiliate reactivated.');
     }

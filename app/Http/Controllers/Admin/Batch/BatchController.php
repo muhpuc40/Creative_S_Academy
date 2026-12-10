@@ -106,7 +106,7 @@ class BatchController extends Controller
             'batch' => $batch,
             'itemOptions' => $options,
             'itemTypes' => $itemTypes,
-            'instructors' => Instructor::orderBy('name')->get(['id', 'name']),
+            'instructors' => Instructor::approved()->orderBy('name')->get(['id', 'name']),
             'contents' => CourseContent::orderBy('name')->get(['id', 'name']),
             'meetReady' => $meet->ready(), // "Generate" Google Meet link in the class form
             'enrolledCount' => $batch->enrollments()->count(),
@@ -194,7 +194,7 @@ class BatchController extends Controller
         return [
             'batch' => $batch,
             'courses' => Course::orderBy('title')->get(['id', 'title']),
-            'instructors' => Instructor::orderBy('name')->get(['id', 'name']),
+            'instructors' => Instructor::approved()->orderBy('name')->get(['id', 'name']),
             'statuses' => BatchStatus::cases(),
             'courseLocked' => $batch->exists && $this->hasSchedule($batch),
         ];

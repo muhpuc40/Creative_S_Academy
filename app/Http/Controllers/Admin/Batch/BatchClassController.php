@@ -110,7 +110,7 @@ class BatchClassController extends Controller
             )],
             'class_start_time' => ['required', 'date'],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:600'],
-            'instructor_id' => ['nullable', 'integer', Rule::exists('instructors', 'id')->whereNull('deleted_at')],
+            'instructor_id' => ['nullable', 'integer', Rule::exists('instructors', 'id')->whereNull('deleted_at')->where('approval_status', 'approved')],
             'status' => ['required', Rule::enum(ClassStatus::class)],
             'platform' => ['nullable', Rule::enum(LivePlatform::class)],
             'meeting_url' => ['nullable', 'url', 'max:2048'],

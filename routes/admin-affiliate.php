@@ -3,12 +3,9 @@
 // Loaded from routes/web.php INSIDE the admin group (login + active admin required).
 
 use App\Http\Controllers\Admin\Affiliate\AffiliateController;
-use App\Http\Controllers\Admin\Affiliate\AffiliateSettingController;
 use Illuminate\Support\Facades\Route;
 
-// Affiliate program settings: one global row (commission rate, cookie days, payout day, auto-approve...)
-Route::get('affiliate/settings', [AffiliateSettingController::class, 'edit'])->name('admin.affiliate-settings.edit');
-Route::put('affiliate/settings', [AffiliateSettingController::class, 'update'])->name('admin.affiliate-settings.update');
+// (The program's rules - commission, cookie days, payouts - are in Payout > Settings: routes/admin-payout.php.)
 
 // Affiliates: list + approve/reject a pending one, suspend/reactivate an approved one.
 Route::get('affiliates', [AffiliateController::class, 'index'])->name('admin.affiliates.index');

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Commission earned from one conversion. The rate is COPIED from affiliate_settings at the
+ * Commission earned from one conversion. The rate is COPIED from payout_settings (affiliate row) at the
  * time of the sale, so a later change to the program rate never touches commissions already
  * earned. Created alongside its conversion as "pending"; PaymentService flips it to "available"
  * once the student has fully paid for that course - see available_at's own comment.

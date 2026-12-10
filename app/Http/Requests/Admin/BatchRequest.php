@@ -22,7 +22,7 @@ class BatchRequest extends FormRequest
             'course_list_id' => ['required', 'integer', Rule::exists('course_list', 'id')->whereNull('deleted_at')],
             'name' => ['required', 'string', 'max:255'],
             'code' => ['nullable', 'alpha_dash:ascii', 'max:50', Rule::unique('batch_list', 'code')->ignore($batch?->id)],
-            'instructor_id' => ['nullable', 'integer', Rule::exists('instructors', 'id')->whereNull('deleted_at')],
+            'instructor_id' => ['nullable', 'integer', Rule::exists('instructors', 'id')->whereNull('deleted_at')->where('approval_status', 'approved')],
             'start_date' => ['required', 'date'],
             'approx_end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'enroll_deadline' => ['nullable', 'date'],
