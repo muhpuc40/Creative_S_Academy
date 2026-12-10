@@ -32,6 +32,15 @@ class StudentNotifier
     private const MY_COURSES = '/dashboard/courses';
     private const COURSES = '/courses';
 
+    // ------------------------------------------------------------------ account
+
+    /** A new account (signed up, or added by an admin). */
+    public function welcome(Student $student): void
+    {
+        $this->send($student, new StudentAlert('welcome', 'Welcome to '.config('app.name'),
+            'Your account is ready. Browse our courses and enroll in the one that fits you.', self::COURSES));
+    }
+
     // ------------------------------------------------------------------ payments
 
     /**

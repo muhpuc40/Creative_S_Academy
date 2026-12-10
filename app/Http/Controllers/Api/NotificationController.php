@@ -8,8 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 
 /**
- * The student's notification bell. The unread count also comes with GET me, so the badge needs no
- * request of its own; the list is only loaded when the bell (or the notifications page) is opened.
+ * The notification bell of a student, affiliate or instructor (their own messages only). The unread
+ * count also comes with GET me, so the badge needs no request of its own; the list is only loaded
+ * when the bell (or the notifications page) is opened.
  */
 class NotificationController extends Controller
 {
@@ -18,12 +19,12 @@ class NotificationController extends Controller
     /** GET notifications?page=1   newest first, 15 a page */
     public function index(Request $request, string $type): JsonResponse
     {
-        $student = $request->user();
-        $page = $student->notifications()->latest()->simplePaginate(self::PER_PAGE);
+        $user = $request->user();
+        $page = $user->notifications()->latest()->simplePaginate(self::PER_PAGE);
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (DatabaseNotification $n) => self::present($n))->values(),
-            'unread' => $student->unreadNotifications()->count(),
+            'unread' => $user->unreadNotifications()->count(),
             'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
         ]);
     }
@@ -31,10 +32,10 @@ class NotificationController extends Controller
     /** POST notifications/{id}/read */
     public function read(Request $request, string $type, string $id): JsonResponse
     {
-        $student = $request->user();
-        $student->unreadNotifications()->whereKey($id)->update(['read_at' => now()]);
+        $user = $request->user();
+        $user->unreadNotifications()->whereKey($id)->update(['read_at' => now()]);
 
-        return response()->json(['unread' => $student->unreadNotifications()->count()]);
+        return response()->json(['unread' => $user->unreadNotifications()->count()]);
     }
 
     /** POST notifications/read-all */
