@@ -1,22 +1,30 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Affiliate;
+namespace App\Http\Controllers\Admin\People\Affiliate;
 
 use App\Enums\AffiliateStatus;
+use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\People\AffiliateRequest;
+use App\Models\Affiliate;
 use App\Models\AffiliateProfile;
 use App\Services\Notification\PanelNotifier;
 use App\Services\Notification\WelcomeService;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/** Each decision also reaches the affiliate: a bell message, and the welcome email once approved. */
+/**
+ * People > Affiliates: the list, add one (approved at once); approve / reject a sign-up, suspend / reactivate.
+ * Each decision also reaches the affiliate: a bell message, and the welcome email once approved.
+ */
 class AffiliateController extends Controller
 {
     public function __construct(private PanelNotifier $notifier) {}
 
-    /** GET /affiliates */
+    /** GET /people/affiliates */
     public function index(Request $request): View
     {
         $filter = $request->input('status');
@@ -33,13 +41,45 @@ class AffiliateController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.affiliate.index', [
+        return view('admin.people.affiliates.index', [
             'profiles' => $profiles,
             'filter' => $filter,
         ]);
     }
 
-    /** PATCH /affiliates/{profile}/approve - only a pending affiliate can be approved. */
+    /** GET /people/affiliates/create */
+    public function create(): View
+    {
+        return view('admin.people.affiliates.create');
+    }
+
+    /** POST /people/affiliates - approved, active and verified at once; gets the approved message + welcome email. */
+    public function store(AffiliateRequest $request, WelcomeService $welcome): RedirectResponse
+    {
+        $affiliate = DB::transaction(function () use ($request) {
+            $affiliate = new Affiliate($request->safe()->only(['name', 'email', 'phone', 'password']));
+            $affiliate->forceFill(['status' => UserStatus::Active, 'verified_at' => now(), 'verified_channel' => 'admin']);
+            if ($request->hasFile('avatar')) {
+                $affiliate->avatar = Media::store($request->file('avatar'), 'avatars');
+            }
+            $affiliate->save();
+
+            AffiliateProfile::create([
+                'affiliate_id' => $affiliate->id,
+                'ref_code' => $request->validated('ref_code') ?? AffiliateProfile::newRefCode($affiliate->name),
+                'status' => AffiliateStatus::Approved,
+                'approved_by' => $request->user()->id,
+                'approved_at' => now(),
+            ]);
+
+            return $affiliate;
+        });
+        $welcome->approved($affiliate, byAdmin: true);
+
+        return redirect()->route('admin.affiliates.index')->with('success', 'Affiliate added. They got a welcome email.');
+    }
+
+    /** PATCH /people/affiliates/{profile}/approve - only a pending affiliate can be approved. */
     public function approve(Request $request, AffiliateProfile $profile, WelcomeService $welcome): RedirectResponse
     {
         if ($profile->status !== AffiliateStatus::Pending) {
@@ -56,7 +96,7 @@ class AffiliateController extends Controller
         return back()->with('success', 'Affiliate approved.');
     }
 
-    /** PATCH /affiliates/{profile}/reject - only a pending affiliate can be rejected. */
+    /** PATCH /people/affiliates/{profile}/reject - only a pending affiliate can be rejected. */
     public function reject(Request $request, AffiliateProfile $profile): RedirectResponse
     {
         if ($profile->status !== AffiliateStatus::Pending) {
@@ -73,7 +113,7 @@ class AffiliateController extends Controller
         return back()->with('success', 'Affiliate rejected.');
     }
 
-    /** PATCH /affiliates/{profile}/suspend - only an approved affiliate can be suspended. */
+    /** PATCH /people/affiliates/{profile}/suspend - only an approved affiliate can be suspended. */
     public function suspend(AffiliateProfile $profile): RedirectResponse
     {
         if ($profile->status !== AffiliateStatus::Approved) {
@@ -86,7 +126,7 @@ class AffiliateController extends Controller
         return back()->with('success', 'Affiliate suspended.');
     }
 
-    /** PATCH /affiliates/{profile}/reactivate - only a suspended affiliate can be reactivated. */
+    /** PATCH /people/affiliates/{profile}/reactivate - only a suspended affiliate can be reactivated. */
     public function reactivate(AffiliateProfile $profile): RedirectResponse
     {
         if ($profile->status !== AffiliateStatus::Suspended) {

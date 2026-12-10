@@ -120,4 +120,56 @@ class ApprovalTest extends TestCase
         $this->assertSame(['rejected'], $this->kinds($other));
         Queue::assertPushed(SendWelcomeEmail::class, 1); // no email for a rejection
     }
+
+    public function test_an_admin_adds_an_approved_instructor(): void
+    {
+        $this->get(route('admin.instructors.create'))->assertOk()->assertSee('Add instructor');
+
+        $this->post(route('admin.instructors.store'), [
+            'name' => 'Farhana Kabir', 'email' => 'Farhana@Example.com', 'phone' => '01712 345678', 'designation' => 'Senior Laravel Developer',
+            'bio' => 'Ten years of PHP.', 'password' => 'secret123', 'password_confirmation' => 'secret123',
+        ])->assertRedirect(route('admin.instructors.index'))->assertSessionHas('success');
+
+        $instructor = Instructor::where('email', 'farhana@example.com')->firstOrFail();
+        $this->assertTrue($instructor->isApproved());
+        $this->assertSame([$this->admin->id, '01712345678', 'Senior Laravel Developer', 'admin'], [$instructor->approved_by, $instructor->phone, $instructor->designation, $instructor->verified_channel]);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('secret123', $instructor->password));
+        $this->assertSame(['approved'], $this->kinds($instructor));
+        Queue::assertPushed(SendWelcomeEmail::class, fn (SendWelcomeEmail $job) => $job->userType === 'instructor' && $job->byAdmin);
+
+        // the welcome email tells them how to set their own password
+        app()->call([new SendWelcomeEmail('instructor', $instructor->id, true), 'handle']);
+        $email = \Illuminate\Support\Facades\Mail::mailer()->getSymfonyTransport()->messages()->last()->getOriginalMessage()->getHtmlBody();
+        $this->assertStringContainsString('An instructor account has been created for you', $email);
+        $this->assertStringContainsString('/forgot-password', $email);
+
+        $this->post(route('admin.instructors.store'), ['name' => 'Again', 'email' => 'farhana@example.com', 'phone' => '0171', 'password' => 'short'])
+            ->assertSessionHasErrors(['email', 'phone', 'password']);
+    }
+
+    public function test_an_admin_adds_an_approved_affiliate(): void
+    {
+        $this->get(route('admin.affiliates.create'))->assertOk()->assertSee('Ref code');
+        $this->get(route('admin.affiliates.index'))->assertOk()->assertSee('Add affiliate');
+
+        $this->post(route('admin.affiliates.store'), [
+            'name' => 'Karim Ahmed', 'email' => 'karim@example.com', 'phone' => '01812345671', 'ref_code' => 'karim2026',
+            'password' => 'secret123', 'password_confirmation' => 'secret123',
+        ])->assertRedirect(route('admin.affiliates.index'))->assertSessionHas('success');
+
+        $affiliate = Affiliate::where('email', 'karim@example.com')->firstOrFail();
+        $this->assertSame(['KARIM2026', AffiliateStatus::Approved, $this->admin->id], [$affiliate->profile->ref_code, $affiliate->profile->status, $affiliate->profile->approved_by]);
+        $this->assertSame(['approved'], $this->kinds($affiliate));
+        Queue::assertPushed(SendWelcomeEmail::class, fn (SendWelcomeEmail $job) => $job->userType === 'affiliate' && $job->byAdmin);
+
+        // no ref code given: one is made from the name; a taken code is refused
+        $this->post(route('admin.affiliates.store'), [
+            'name' => 'Rafi Hasan', 'email' => 'rafi@example.com', 'phone' => '01812345672', 'password' => 'secret123', 'password_confirmation' => 'secret123',
+        ])->assertSessionHas('success');
+        $this->assertMatchesRegularExpression('/^RAFI\d{3}$/', Affiliate::where('email', 'rafi@example.com')->firstOrFail()->profile->ref_code);
+
+        $this->post(route('admin.affiliates.store'), [
+            'name' => 'Copy', 'email' => 'copy@example.com', 'phone' => '01812345673', 'ref_code' => 'KARIM2026', 'password' => 'secret123', 'password_confirmation' => 'secret123',
+        ])->assertSessionHasErrors('ref_code');
+    }
 }

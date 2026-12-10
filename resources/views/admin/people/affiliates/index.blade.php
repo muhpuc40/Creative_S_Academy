@@ -1,5 +1,7 @@
 <x-admin.layout title="Affiliates">
-    <x-admin.page-header title="Affiliates" description="Everyone who signed up for the affiliate program." />
+    <x-admin.page-header title="Affiliates" description="Everyone in the affiliate program: sign-ups and affiliates you added.">
+        <x-admin.button :href="route('admin.affiliates.create')"><x-admin.icon name="plus" class="size-4" /> Add affiliate</x-admin.button>
+    </x-admin.page-header>
 
     <form method="GET" action="{{ route('admin.affiliates.index') }}" class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_auto]">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by name, email or ref code..."

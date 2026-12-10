@@ -15,6 +15,7 @@ return [
         ['heading' => 'People'],
         ['label' => 'Students', 'route' => 'admin.students.index', 'icon' => 'users', 'match' => 'admin.students.*'],
         ['label' => 'Instructors', 'route' => 'admin.instructors.index', 'icon' => 'user', 'match' => 'admin.instructors.*'],
+        ['label' => 'Affiliates', 'route' => 'admin.affiliates.index', 'icon' => 'users', 'match' => 'admin.affiliates.*'],
 
         ['heading' => 'Sales'],
         ['label' => 'Orders', 'route' => 'admin.orders.index', 'icon' => 'credit-card', 'match' => 'admin.orders.*'],
@@ -32,9 +33,6 @@ return [
         ['label' => 'SMS composer', 'route' => 'admin.communication.sms.create', 'icon' => 'send', 'match' => 'admin.communication.sms.*'],
         ['label' => 'Email composer', 'route' => 'admin.communication.email.create', 'icon' => 'mail', 'match' => 'admin.communication.email.*'],
         ['label' => 'Web phone', 'route' => 'admin.communication.softphone.index', 'icon' => 'phone', 'match' => 'admin.communication.softphone.*'],
-
-        ['heading' => 'Affiliate'],
-        ['label' => 'Affiliates', 'route' => 'admin.affiliates.index', 'icon' => 'users', 'match' => 'admin.affiliates.*'],
 
         ['heading' => 'Payout'],
         ['label' => 'Settings', 'route' => 'admin.payout-settings.edit', 'icon' => 'wallet', 'match' => 'admin.payout-settings.*'],

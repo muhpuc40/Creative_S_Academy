@@ -1,6 +1,8 @@
 <x-admin.layout title="Instructors">
     <x-admin.page-header title="Instructors"
-        :description="$pendingCount ? $pendingCount.' '.Str::plural('sign-up', $pendingCount).' waiting for your decision.' : 'Everyone who signed up to teach.'" />
+        :description="$pendingCount ? $pendingCount.' '.Str::plural('sign-up', $pendingCount).' waiting for your decision.' : 'Everyone who teaches: sign-ups and instructors you added.'">
+        <x-admin.button :href="route('admin.instructors.create')"><x-admin.icon name="plus" class="size-4" /> Add instructor</x-admin.button>
+    </x-admin.page-header>
 
     <form method="GET" action="{{ route('admin.instructors.index') }}" class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_auto]">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by name, email or phone..."

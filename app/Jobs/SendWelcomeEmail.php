@@ -28,7 +28,7 @@ class SendWelcomeEmail implements ShouldQueueAfterCommit
     public int $tries = 3;
     public int $timeout = 120;
 
-    /** $userType: student | affiliate | instructor. $byAdmin: an admin added the account (students only). */
+    /** $userType: student | affiliate | instructor. $byAdmin: an admin added the account (the email says how to set a password). */
     public function __construct(public string $userType, public int $userId, public bool $byAdmin = false) {}
 
     public function backoff(): array
@@ -65,13 +65,13 @@ class SendWelcomeEmail implements ShouldQueueAfterCommit
                 return;
             }
             $subject = "Welcome to the {$app} affiliate program";
-            $data += ['panelUrl' => config('sites.affiliate')];
+            $data += ['byAdmin' => $this->byAdmin, 'panelUrl' => config('sites.affiliate'), 'forgotUrl' => config('sites.affiliate').'/forgot-password'];
         } else {
             if (!$user->isApproved()) {
                 return;
             }
             $subject = "Welcome to {$app}: your instructor account is approved";
-            $data += ['settingsUrl' => config('sites.instructor').'/settings'];
+            $data += ['byAdmin' => $this->byAdmin, 'settingsUrl' => config('sites.instructor').'/settings', 'forgotUrl' => config('sites.instructor').'/forgot-password'];
         }
 
         $messages->send(MessageChannel::Email, $user->email, "welcome-{$this->userType}", $data, $subject);

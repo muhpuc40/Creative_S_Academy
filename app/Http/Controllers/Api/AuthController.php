@@ -522,26 +522,12 @@ class AuthController extends Controller
 
         AffiliateProfile::create([
             'affiliate_id' => $affiliate->id,
-            'ref_code' => $this->uniqueRefCode($data['name']),
+            'ref_code' => AffiliateProfile::newRefCode($data['name']),
             'status' => $autoApprove ? AffiliateStatus::Approved : AffiliateStatus::Pending,
             'approved_at' => $autoApprove ? now() : null,
         ]);
 
         return $affiliate;
-    }
-
-    /** First word of the name + a random 3-digit suffix, e.g. "RAHIM482". The affiliate can change it later. */
-    private function uniqueRefCode(string $name): string
-    {
-        $firstWord = trim(explode(' ', trim($name))[0] ?? '');
-        $base = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $firstWord) ?: '');
-        $base = $base !== '' ? substr($base, 0, 10) : 'AFF';
-
-        do {
-            $code = $base.random_int(100, 999);
-        } while (AffiliateProfile::where('ref_code', $code)->exists());
-
-        return $code;
     }
 
     /** @return \App\Models\Admin|Student|Instructor|Affiliate|null */

@@ -3,9 +3,11 @@
 use App\Http\Controllers\Admin\People\Instructor\InstructorController;
 use Illuminate\Support\Facades\Route;
 
-// People > Instructors: the list; approve / reject a sign-up, suspend / reactivate an approved instructor.
+// People > Instructors: the list, add one; approve / reject a sign-up, suspend / reactivate an approved instructor.
 Route::prefix('people/instructors')->name('admin.instructors.')->group(function () {
     Route::get('/', [InstructorController::class, 'index'])->name('index');
+    Route::get('create', [InstructorController::class, 'create'])->name('create');
+    Route::post('/', [InstructorController::class, 'store'])->name('store');
 
     Route::prefix('{instructor}')->whereNumber('instructor')->group(function () {
         Route::patch('approve', [InstructorController::class, 'approve'])->name('approve');

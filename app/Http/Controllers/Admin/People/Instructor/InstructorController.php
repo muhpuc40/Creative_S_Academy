@@ -5,18 +5,20 @@ namespace App\Http\Controllers\Admin\People\Instructor;
 use App\Enums\ApprovalStatus;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\People\InstructorRequest;
 use App\Models\Instructor;
 use App\Services\Notification\PanelNotifier;
 use App\Services\Notification\WelcomeService;
 use App\Services\People\AccountActions;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
  * People > Instructors: a sign-up waits here (pending) until an admin approves or rejects it; an approved
- * instructor can be suspended (signed out everywhere, can't log in) and reactivated. Each decision also
- * reaches the instructor: a bell message, and the welcome email once approved.
+ * instructor can be suspended (signed out everywhere, can't log in) and reactivated. An admin can also add
+ * one (approved at once). Each decision reaches the instructor: a bell message, and the welcome email once approved.
  */
 class InstructorController extends Controller
 {
@@ -49,6 +51,33 @@ class InstructorController extends Controller
             'filter' => $filter,
             'pendingCount' => Instructor::where('approval_status', ApprovalStatus::Pending)->count(),
         ]);
+    }
+
+    /** GET /people/instructors/create */
+    public function create(): View
+    {
+        return view('admin.people.instructors.create');
+    }
+
+    /** POST /people/instructors - approved, active and verified at once; gets the approved message + welcome email. */
+    public function store(InstructorRequest $request, WelcomeService $welcome): RedirectResponse
+    {
+        $instructor = new Instructor($request->safe()->only(['name', 'email', 'phone', 'password', 'designation', 'bio']));
+        $instructor->forceFill([
+            'status' => UserStatus::Active,
+            'approval_status' => ApprovalStatus::Approved,
+            'approved_by' => $request->user()->id,
+            'approved_at' => now(),
+            'verified_at' => now(),
+            'verified_channel' => 'admin',
+        ]);
+        if ($request->hasFile('avatar')) {
+            $instructor->avatar = Media::store($request->file('avatar'), 'avatars');
+        }
+        $instructor->save();
+        $welcome->approved($instructor, byAdmin: true);
+
+        return redirect()->route('admin.instructors.index')->with('success', 'Instructor added. They got a welcome email.');
     }
 
     /** PATCH /people/instructors/{instructor}/approve - only a pending sign-up. */

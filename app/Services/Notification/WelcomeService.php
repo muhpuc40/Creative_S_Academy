@@ -10,6 +10,7 @@ use App\Models\Student;
 /**
  * Welcome messages (bell) and welcome emails (queued: SendWelcomeEmail).
  *  - a student (signed up, or added by an admin): both at once
+ *  - an affiliate or instructor added by an admin: approved() at once, the email says how to set a password
  *  - an affiliate or instructor: a "we're reviewing your account" message at sign-up; the welcome
  *    email comes with approved() - when an admin approves them, or at sign-up when the affiliate
  *    program approves sign-ups by itself
@@ -37,11 +38,11 @@ class WelcomeService
         rescue(fn () => $this->panels->underReview($user));
     }
 
-    /** An affiliate or instructor is approved: bell message + welcome email. */
-    public function approved(Affiliate|Instructor $user): void
+    /** An affiliate or instructor is approved (or added by an admin: $byAdmin): bell message + welcome email. */
+    public function approved(Affiliate|Instructor $user, bool $byAdmin = false): void
     {
         rescue(fn () => $this->panels->approved($user));
-        $this->email($user);
+        $this->email($user, $byAdmin);
     }
 
     private function isApproved(Affiliate|Instructor $user): bool
