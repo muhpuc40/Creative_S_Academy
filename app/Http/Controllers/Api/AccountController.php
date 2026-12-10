@@ -19,31 +19,43 @@ use Illuminate\Validation\Rules\Password;
  */
 class AccountController extends Controller
 {
-    /** POST profile (multipart): name, avatar (image), remove_avatar. */
+    /** POST profile (multipart): name, avatar (image), remove_avatar; instructors also designation and bio. */
     public function profile(Request $request, string $type): JsonResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_avatar' => ['nullable', 'boolean'],
+            'designation' => ['nullable', 'string', 'max:120'],
+            'bio' => ['nullable', 'string', 'max:2000'],
         ]);
 
         /** @var Student|Instructor|Affiliate $user */
         $user = $request->user();
         $user->name = trim($data['name']);
+        if ($user instanceof Instructor) {
+            foreach (['designation', 'bio'] as $field) {
+                if ($request->exists($field)) {
+                    $user->{$field} = trim((string) $data[$field]) ?: null; // sent empty = cleared
+                }
+            }
+        }
 
+        $oldAvatar = $user->avatar;
         if ($request->hasFile('avatar')) {
-            Media::delete($user->avatar);
             $user->avatar = Media::store($request->file('avatar'), 'avatars');
         } elseif ($request->boolean('remove_avatar')) {
-            Media::delete($user->avatar);
             $user->avatar = null;
         }
         $user->save();
+        if ($user->avatar !== $oldAvatar) {
+            Media::delete($oldAvatar); // only after the new one is saved
+        }
 
         return response()->json([
             'message' => 'Profile saved.',
-            'user' => ['name' => $user->name, 'avatar' => Media::url($user->avatar)],
+            'user' => ['name' => $user->name, 'avatar' => Media::url($user->avatar)]
+                + ($user instanceof Instructor ? ['designation' => $user->designation, 'bio' => $user->bio] : []),
         ]);
     }
 

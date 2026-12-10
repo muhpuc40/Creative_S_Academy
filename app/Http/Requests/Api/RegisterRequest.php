@@ -40,9 +40,13 @@ class RegisterRequest extends FormRequest
         ];
     }
 
-    /** register route is v1/{type}/register, type = student | affiliate */
+    /** register route is v1/{type}/register, type = student | affiliate | instructor */
     private function table(): string
     {
-        return $this->route('type') === 'affiliate' ? 'affiliates' : 'students';
+        return match ($this->route('type')) {
+            'affiliate' => 'affiliates',
+            'instructor' => 'instructors',
+            default => 'students',
+        };
     }
 }

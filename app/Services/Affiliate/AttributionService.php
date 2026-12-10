@@ -7,8 +7,8 @@ use App\Enums\AttributionStatus;
 use App\Models\AffiliateAttribution;
 use App\Models\AffiliateClick;
 use App\Models\AffiliateProfile;
-use App\Models\AffiliateSetting;
 use App\Models\Course;
+use App\Models\PayoutSetting;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -19,6 +19,9 @@ use Illuminate\Support\Str;
  */
 class AttributionService
 {
+    /** How long a link click is remembered (fixed in code, not a setting). */
+    public const COOKIE_DAYS = 30;
+
     /**
      * A visit through /ref/{ref_code}. Always returns 200-shaped data, never throws for a bad/dead
      * ref code - the frontend just gets tracked=false and carries on with no affiliate cookie,
@@ -26,7 +29,7 @@ class AttributionService
      */
     public function recordClick(string $refCode, Request $request, ?string $visitorToken, ?int $courseId, ?string $landingUrl, ?string $courseSlug = null): array
     {
-        $settings = AffiliateSetting::current();
+        $settings = PayoutSetting::forAffiliates();
 
         if (!$settings->is_active) {
             return ['tracked' => false];
@@ -57,8 +60,8 @@ class AttributionService
             'tracked' => true,
             'visitor_token' => $token,
             'affiliate_name' => $profile->affiliate->name,
-            'cookie_days' => $settings->cookie_days,
-            'expires_at' => now()->addDays($settings->cookie_days)->toIso8601String(),
+            'cookie_days' => self::COOKIE_DAYS,
+            'expires_at' => now()->addDays(self::COOKIE_DAYS)->toIso8601String(),
             'click_id' => $click->id,
         ];
     }
@@ -71,13 +74,13 @@ class AttributionService
      */
     public function attributeOnRegister(Student $student, ?string $visitorToken): void
     {
-        $settings = AffiliateSetting::current();
+        $settings = PayoutSetting::forAffiliates();
 
         if (!$settings->is_active) {
             return;
         }
 
-        $click = $this->latestValidClick($visitorToken, $settings->cookie_days);
+        $click = $this->latestValidClick($visitorToken, self::COOKIE_DAYS);
 
         if (!$click) {
             return;
@@ -101,7 +104,7 @@ class AttributionService
             'affiliate_click_id' => $click->id,
             'visitor_token' => $click->visitor_token,
             'status' => AttributionStatus::Open,
-            'expires_at' => now()->addDays($settings->cookie_days),
+            'expires_at' => now()->addDays(self::COOKIE_DAYS),
         ]);
     }
 
@@ -112,13 +115,13 @@ class AttributionService
      */
     public function preview(?string $visitorToken): array
     {
-        $settings = AffiliateSetting::current();
+        $settings = PayoutSetting::forAffiliates();
 
         if (!$settings->is_active) {
             return ['attributed' => false];
         }
 
-        $click = $this->latestValidClick($visitorToken, $settings->cookie_days);
+        $click = $this->latestValidClick($visitorToken, self::COOKIE_DAYS);
 
         if (!$click) {
             return ['attributed' => false];
@@ -133,7 +136,7 @@ class AttributionService
         return [
             'attributed' => true,
             'affiliate_name' => $profile->affiliate->name,
-            'expires_at' => $click->created_at->copy()->addDays($settings->cookie_days)->toIso8601String(),
+            'expires_at' => $click->created_at->copy()->addDays(self::COOKIE_DAYS)->toIso8601String(),
         ];
     }
 

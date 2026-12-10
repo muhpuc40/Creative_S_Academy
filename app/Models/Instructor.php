@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\ApprovalStatus;
 use App\Enums\UserStatus;
 use App\Models\Concerns\HasAccount;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -14,7 +17,7 @@ class Instructor extends Authenticatable
 
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'avatar', 'designation', 'bio',
-        'status', 'last_login_at',
+        'status', 'approval_status', 'approved_by', 'approved_at', 'last_login_at',
     ];
 
     protected $hidden = ['password'];
@@ -26,6 +29,25 @@ class Instructor extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,
+            'approval_status' => ApprovalStatus::class,
+            'approved_at' => 'datetime',
         ];
+    }
+
+    /** Only approved instructors can be given batches and classes. */
+    public function scopeApproved(Builder $query): void
+    {
+        $query->where('approval_status', ApprovalStatus::Approved);
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->approval_status === ApprovalStatus::Approved;
+    }
+
+    /** The admin who approved or rejected the sign-up. */
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'approved_by');
     }
 }

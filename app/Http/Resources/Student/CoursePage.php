@@ -18,7 +18,6 @@ use App\Services\Enrollment\CourseMap;
 use App\Services\Enrollment\RenewalService;
 use App\Services\Enrollment\SubmissionService;
 use App\Support\Media;
-use Illuminate\Support\Collection;
 
 /**
  * The data of an enrolled student's course pages, all read from one CourseMap. Never contains a

@@ -10,11 +10,11 @@ use App\Enums\InstallmentStatus;
 use App\Models\AffiliateAttribution;
 use App\Models\AffiliateCommission;
 use App\Models\AffiliateConversion;
-use App\Models\AffiliateSetting;
 use App\Models\Enrollment;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemInstallment;
+use App\Models\PayoutSetting;
 use Carbon\CarbonInterface;
 
 /**
@@ -145,7 +145,7 @@ class EnrollmentService
             return;
         }
 
-        $settings = AffiliateSetting::current();
+        $settings = PayoutSetting::forAffiliates();
 
         $conversion = AffiliateConversion::create([
             'affiliate_id' => $attribution->affiliate_id,
@@ -158,15 +158,14 @@ class EnrollmentService
             'converted_at' => now(),
         ]);
 
-        $commissionAmount = $settings->commission_type === AmountType::Percent
-            ? round((float) $item->net_price * (float) $settings->commission_value / 100, 2)
-            : min((float) $settings->commission_value, (float) $item->net_price);
+        // the affiliate's share of the price the student pays (Payout > Settings); the rate is copied
+        $commissionAmount = round((float) $item->net_price * (float) $settings->commission_percent / 100, 2);
 
         AffiliateCommission::create([
             'affiliate_id' => $attribution->affiliate_id,
             'affiliate_conversion_id' => $conversion->id,
-            'rate_type' => $settings->commission_type,
-            'rate_value' => $settings->commission_value,
+            'rate_type' => AmountType::Percent,
+            'rate_value' => $settings->commission_percent,
             'base_amount' => $item->net_price,
             'amount' => $commissionAmount,
             'status' => CommissionStatus::Pending,
@@ -194,7 +193,7 @@ class EnrollmentService
             return;
         }
 
-        $holdDays = (int) AffiliateSetting::current()->hold_days;
+        $holdDays = (int) PayoutSetting::forAffiliates()->hold_days;
         $commission->update([
             'status' => CommissionStatus::Available,
             'available_at' => now()->addDays($holdDays),

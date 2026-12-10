@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PayoutStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +21,7 @@ class AffiliatePayout extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'status' => PayoutStatus::class,
             'requested_at' => 'datetime',
             'approved_at' => 'datetime',
             'paid_at' => 'datetime',

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\RegisterDeviceAction;
 use App\Enums\AffiliateStatus;
+use App\Enums\ApprovalStatus;
 use App\Enums\MessageChannel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\LoginRequest;
@@ -12,7 +13,8 @@ use App\Http\Requests\Api\SendCodeRequest;
 use App\Http\Requests\Api\VerifyCodeRequest;
 use App\Models\Affiliate;
 use App\Models\AffiliateProfile;
-use App\Models\AffiliateSetting;
+use App\Models\Instructor;
+use App\Models\PayoutSetting;
 use App\Models\PushSubscription;
 use App\Models\Student;
 use App\Models\UserDevice;
@@ -20,6 +22,7 @@ use App\Models\UserLoginInfo;
 use App\Services\Affiliate\AttributionService;
 use App\Services\Auth\LoginChallengeService;
 use App\Services\Messaging\MessageService;
+use App\Services\Notification\WelcomeService;
 use App\Services\Push\WebPush;
 use App\Support\Mask;
 use App\Support\Media;
@@ -27,14 +30,14 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 /**
  * Login:    1. login     2. send-code     3. verify
- * Sign-up:  1. register  2. send-code     3. verify   (student or affiliate; account is created in step 3)
+ * Sign-up:  1. register  2. send-code     3. verify   (student, affiliate or instructor; account is created in step 3)
  */
 class AuthController extends Controller
 {
@@ -72,7 +75,7 @@ class AuthController extends Controller
         $model = Relation::getMorphedModel($type);
         $field = filter_var($request->login, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
 
-        /** @var \App\Models\Admin|Student|\App\Models\Instructor|null $user */
+        /** @var \App\Models\Admin|Student|Instructor|null $user */
         $user = $model::where($field, $request->login)->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
@@ -239,7 +242,7 @@ class AuthController extends Controller
 
         $isSignup = isset($challenge['signup']);
 
-        /** @var \App\Models\Admin|Student|\App\Models\Instructor|Affiliate|null $user */
+        /** @var \App\Models\Admin|Student|Instructor|Affiliate|null $user */
         $user = $isSignup ? null : $this->findUser($type, $challenge['user_id']);
 
         if (!$isSignup && (!$user || !$user->isActive())) {
@@ -265,6 +268,7 @@ class AuthController extends Controller
         if ($isSignup) {
             $user = match ($type) {
                 'affiliate' => $this->createAffiliate($challenge),
+                'instructor' => $this->createInstructor($challenge),
                 default => $this->createStudent($challenge),
             };
 
@@ -274,10 +278,13 @@ class AuthController extends Controller
                 return response()->json(['message' => 'This email or phone number is already registered.'], 422);
             }
 
-            // Attribution is for students only - an affiliate signing up has no "referring affiliate".
-            if ($type !== 'affiliate') {
+            // Attribution is for students only - affiliates and instructors have no "referring affiliate".
+            if ($type === 'student') {
                 $attribution->attributeOnRegister($user, $challenge['signup']['visitor_token'] ?? null);
             }
+
+            // a welcome message on their bell + a welcome email (queued, sent after this transaction commits)
+            app(WelcomeService::class)->welcome($user);
         }
 
         $challenges->forget($request->challenge_id);
@@ -331,7 +338,7 @@ class AuthController extends Controller
     // ------------------------------------------------------- after login
     public function me(Request $request): JsonResponse
     {
-        /** @var \App\Models\Admin|Student|\App\Models\Instructor|Affiliate $user */
+        /** @var \App\Models\Admin|Student|Instructor|Affiliate $user */
         $user = $request->user();
 
         $data = [
@@ -339,13 +346,22 @@ class AuthController extends Controller
             'user' => [...$user->only(['public_id', 'name', 'email', 'phone', 'status', 'last_login_at']), 'avatar' => Media::url($user->avatar)],
         ];
 
-        // the dashboard's notification bell: the unread badge; whether browser notifications are set up
-        // on the server (VAPID keys) and whether this login has turned them on
+        // the notification bell's unread badge; for students also whether browser notifications are set
+        // up on the server (VAPID keys) and whether this login has turned them on
+        $data['notifications'] = ['unread' => $user->unreadNotifications()->count()];
         if ($user instanceof Student) {
-            $data['notifications'] = [
-                'unread' => $user->unreadNotifications()->count(),
+            $data['notifications'] += [
                 'push_available' => app(WebPush::class)->configured(),
                 'push_enabled' => PushSubscription::where('token_id', $user->currentAccessToken()->id)->exists(),
+            ];
+        }
+
+        // the instructor panel: approval (pending | approved | rejected), title and short bio (shown to students)
+        if ($user instanceof Instructor) {
+            $data['instructor'] = [
+                'approval' => $user->approval_status->value, // pending | approved | rejected
+                'designation' => $user->designation,
+                'bio' => $user->bio,
             ];
         }
 
@@ -371,7 +387,7 @@ class AuthController extends Controller
     {
         $request->validate(['id' => ['nullable', 'regex:/^(all|\d+)$/']]);
 
-        /** @var \App\Models\Admin|Student|\App\Models\Instructor $user */
+        /** @var \App\Models\Admin|Student|Instructor $user */
         $user = $request->user();
         $id = $request->input('id');
 
@@ -439,8 +455,41 @@ class AuthController extends Controller
     }
 
     /**
+     * Creates the instructor after the code is verified (active at once; an admin assigns batches).
+     * Returns null if the email or phone was taken meanwhile.
+     */
+    private function createInstructor(array $challenge): ?Instructor
+    {
+        $data = $challenge['signup'];
+
+        $taken = Instructor::withTrashed()
+            ->where('email', $data['email'])
+            ->orWhere('phone', $data['phone'])
+            ->exists();
+
+        if ($taken) {
+            return null;
+        }
+
+        $autoApprove = PayoutSetting::forInstructors()->auto_approve;
+
+        return Instructor::forceCreate([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'password' => $data['password'],   // already hashed
+            'status' => 'active',
+            // an admin approves or rejects (People > Instructors), unless Payout > Settings approves them at once
+            'approval_status' => $autoApprove ? ApprovalStatus::Approved : ApprovalStatus::Pending,
+            'approved_at' => $autoApprove ? now() : null,
+            'verified_at' => now(),
+            'verified_channel' => $challenge['channel'],
+        ]);
+    }
+
+    /**
      * Creates the affiliate after the code is verified. Also creates the affiliate_profiles row
-     * (status = pending, unless affiliate_settings.auto_approve is on) with a unique ref code.
+     * (status = pending, unless the affiliate row of payout_settings has auto_approve on) with a unique ref code.
      * Returns null if the email or phone was taken meanwhile.
      */
     private function createAffiliate(array $challenge): ?Affiliate
@@ -467,7 +516,7 @@ class AuthController extends Controller
             'verified_channel' => $challenge['channel'],
         ]);
 
-        $settings = AffiliateSetting::current();
+        $settings = PayoutSetting::forAffiliates();
         // Program off -> always pending, no matter what auto_approve says.
         $autoApprove = $settings->is_active && $settings->auto_approve;
 
@@ -495,7 +544,7 @@ class AuthController extends Controller
         return $code;
     }
 
-    /** @return \App\Models\Admin|Student|\App\Models\Instructor|Affiliate|null */
+    /** @return \App\Models\Admin|Student|Instructor|Affiliate|null */
     private function findUser(string $type, int $id)
     {
         $model = Relation::getMorphedModel($type);

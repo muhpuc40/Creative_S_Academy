@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use App\Services\Invoice\InvoiceService;
 use Illuminate\Http\Response;
-use Illuminate\View\View;
 
 /**
  * The public invoice page (https://invoice.creative-s-academy.com/{token}) and its PDF.

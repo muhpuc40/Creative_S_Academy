@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Affiliate;
 use App\Models\AffiliateAttribution;
 use App\Models\AffiliateClick;
-use App\Models\Course;
 use App\Models\PaymentCombo;
 use App\Support\UserAgent;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,10 +16,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
- * GET /api/v1/affiliate/referrals?tab=clicks|signups&period=today|7d|30d|all&landing=...&page=1
- *   landing: home | course:{slug} | combo:{slug} | other (empty = every page)
- * The affiliate's own clicks and sign-ups: cards (clicks, visitors, sign-ups, bought, conversion),
- * the pages their link was opened on (for the filter) and one page of the chosen tab.
+ * GET /api/v1/affiliate/referrals?tab=clicks|signups&period=today|7d|30d|all&page=1
+ * The affiliate's own clicks and sign-ups: cards (clicks, visitors, sign-ups, bought, conversion)
+ * and one page of the chosen tab.
  * Never shows an IP, visitor token or phone; a student is "Rahim H." plus their email.
  */
 class ReferralController extends Controller
@@ -32,16 +30,14 @@ class ReferralController extends Controller
         $data = $request->validate([
             'tab' => ['nullable', 'in:clicks,signups'],
             'period' => ['nullable', 'in:' . implode(',', self::PERIODS)],
-            'landing' => ['nullable', 'string', 'max:220'],
         ]);
 
         /** @var Affiliate $affiliate */
         $affiliate = $request->user();
         $since = $this->since($data['period'] ?? '30d');
-        $landing = $this->landingFilter($data['landing'] ?? null);
 
-        $clicks = $this->clicks($affiliate, $since, $landing);
-        $signups = $this->signups($affiliate, $since, $landing);
+        $clicks = $this->clicks($affiliate, $since);
+        $signups = $this->signups($affiliate, $since);
 
         $visitors = (clone $clicks)->distinct()->count('visitor_token');
         $signupCount = (clone $signups)->count();
@@ -66,82 +62,23 @@ class ReferralController extends Controller
 
         return response()->json([
             'summary' => $summary,
-            'pages' => $this->pages($affiliate),
             'data' => $rows->items(),
             'meta' => ['current_page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'total' => $rows->total()],
         ]);
     }
 
-    /**
-     * The "page" filter as a where-clause on affiliate_clicks, or null for every page.
-     *   home -> "/"   course:{slug} -> that course   combo:{slug} -> "/combos/{slug}"
-     *   other -> everything else (courses list, checkout, ...). Anything unknown matches nothing.
-     */
-    private function landingFilter(?string $landing): ?\Closure
-    {
-        if ($landing === null || $landing === '') {
-            return null;
-        }
-
-        [$kind, $slug] = array_pad(explode(':', $landing, 2), 2, '');
-
-        return match ($kind) {
-            'home' => fn ($q) => $q->where('landing_path', '/'),
-            'course' => fn ($q) => $q->where('course_list_id', Course::where('slug', $slug)->value('id') ?? 0),
-            'combo' => fn ($q) => $q->whereNull('course_list_id')->where('landing_path', '/combos/' . $slug),
-            'other' => fn ($q) => $q->whereNull('course_list_id')->where(fn ($p) => $p->whereNull('landing_path')
-                ->orWhere(fn ($r) => $r->where('landing_path', '!=', '/')->where('landing_path', 'not like', '/combos/%'))),
-            default => fn ($q) => $q->whereRaw('1 = 0'),
-        };
-    }
-
-    private function clicks(Affiliate $affiliate, ?Carbon $since, ?\Closure $landing): Builder
+    private function clicks(Affiliate $affiliate, ?Carbon $since): Builder
     {
         return AffiliateClick::query()
             ->where('affiliate_id', $affiliate->id)
-            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
-            ->when($landing !== null, fn ($q) => $landing($q)); // not when($landing, ...): when() calls a Closure as its condition
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since));
     }
 
-    private function signups(Affiliate $affiliate, ?Carbon $since, ?\Closure $landing): Builder
+    private function signups(Affiliate $affiliate, ?Carbon $since): Builder
     {
         return AffiliateAttribution::query()
             ->where('affiliate_id', $affiliate->id)
-            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
-            ->when($landing !== null, fn ($q) => $q->whereHas('click', $landing));
-    }
-
-    /**
-     * Pages the link was ever opened on, for the filter:
-     * Home, each course, each combo, then "Other pages". Only what has clicks.
-     *
-     * @return list<array{value: string, title: string, group: string|null}>
-     */
-    private function pages(Affiliate $affiliate): array
-    {
-        $mine = fn () => AffiliateClick::where('affiliate_id', $affiliate->id);
-        $pages = [];
-
-        if ($mine()->where('landing_path', '/')->exists()) {
-            $pages[] = ['value' => 'home', 'title' => 'Home', 'group' => null];
-        }
-
-        $courseIds = $mine()->whereNotNull('course_list_id')->distinct()->pluck('course_list_id');
-        foreach (Course::withTrashed()->whereIn('id', $courseIds)->orderBy('title')->get(['title', 'slug']) as $course) {
-            $pages[] = ['value' => 'course:' . $course->slug, 'title' => $course->title, 'group' => 'Courses'];
-        }
-
-        $comboPaths = $mine()->whereNull('course_list_id')->where('landing_path', 'like', '/combos/%')->distinct()->pluck('landing_path');
-        $titles = $this->comboTitles($comboPaths);
-        foreach ($comboPaths->sortBy(fn ($path) => $titles[$path] ?? $path) as $path) {
-            $pages[] = ['value' => 'combo:' . substr($path, strlen('/combos/')), 'title' => $titles[$path] ?? $path, 'group' => 'Combos'];
-        }
-
-        if ($this->landingFilter('other')($mine())->exists()) {
-            $pages[] = ['value' => 'other', 'title' => 'Other pages', 'group' => null];
-        }
-
-        return $pages;
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since));
     }
 
     /** "/combos/web-pack" => "Web Pack" for the combo pages among these paths. */
