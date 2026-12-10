@@ -12,11 +12,11 @@ use App\Models\AffiliateClick;
 use App\Models\AffiliateCommission;
 use App\Models\AffiliatePayout;
 use App\Models\AffiliateProfile;
-use App\Models\AffiliateSetting;
 use App\Models\Batch;
 use App\Models\Course;
 use App\Models\Order;
 use App\Models\PaymentAccount;
+use App\Models\PayoutSetting;
 use App\Models\Student;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Payment\PaymentService;
@@ -40,7 +40,7 @@ class EarningTest extends TestCase
     {
         parent::setUp();
         $this->seed([UserTypeDeviceLimitSeeder::class, DemoUsersSeeder::class, CourseDemoSeeder::class, BatchDemoSeeder::class, PaymentAccountDemoSeeder::class]);
-        AffiliateSetting::current()->update(['is_active' => true, 'commission_type' => 'percent', 'commission_value' => 10, 'hold_days' => 7]);
+        PayoutSetting::forAffiliates()->update(['is_active' => true, 'commission_percent' => 10, 'hold_days' => 7]);
 
         $this->affiliate = $this->makeAffiliate('rahim.aff@example.com', '01812340001', 'RAHIMX1');
         $this->student = Student::create(['name' => 'Nusrat Jahan', 'email' => 'nusrat@example.com', 'phone' => '01812345678', 'password' => 'secret123', 'status' => 'active', 'verified_at' => now(), 'verified_channel' => 'email']);

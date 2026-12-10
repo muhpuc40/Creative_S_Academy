@@ -30,14 +30,14 @@ class AffiliateMeTest extends TestCase
 
     public function test_commission_rate_shows_the_program_rules_to_affiliates_only(): void
     {
-        \App\Models\AffiliateSetting::current()->update(['commission_type' => 'percent', 'commission_value' => 12.5, 'cookie_days' => 45, 'min_payout_amount' => 800]);
+        \App\Models\PayoutSetting::forAffiliates()->update(['commission_percent' => 12.5, 'min_payout_amount' => 800, 'payout_methods' => ['mfs']]);
         $affiliate = Affiliate::forceCreate(['name' => 'Rahim', 'email' => 'rahim@example.com', 'phone' => '01812345670', 'password' => Hash::make('secret123'), 'verified_at' => now()]);
         $token = $affiliate->createToken('test')->plainTextToken;
 
         $this->withToken($token)->getJson('/api/v1/affiliate/commission-rate')->assertOk()
-            ->assertJsonPath('commission_type', 'percent')
-            ->assertJsonPath('commission_value', 12.5)
-            ->assertJsonPath('cookie_days', 45)
+            ->assertJsonPath('commission_percent', 12.5)
+            ->assertJsonPath('payout_methods', ['mfs'])
+            ->assertJsonPath('cookie_days', 30)
             ->assertJsonPath('min_payout_amount', 800)
             ->assertJsonMissingPath('auto_approve');
 

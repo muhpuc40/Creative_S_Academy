@@ -70,20 +70,10 @@ class ReferralTest extends TestCase
             ->assertJsonPath('data.3.source', 'facebook.com')
             ->assertJsonPath('data.3.device', 'Chrome · Android')
             ->assertJsonPath('data.3.result', 'bought')
-            ->assertJsonPath('pages', [
-                ['value' => 'home', 'title' => 'Home', 'group' => null],
-                ['value' => 'course:full-stack', 'title' => 'Full Stack', 'group' => 'Courses'],
-                ['value' => 'combo:pack', 'title' => 'Web Pack', 'group' => 'Combos'],
-                ['value' => 'other', 'title' => 'Other pages', 'group' => null],
-            ]);
+            ->assertJsonMissingPath('pages');
         $this->assertStringNotContainsString('v1', $res->getContent());
 
         $this->getJson('/api/v1/affiliate/referrals?period=all')->assertJsonPath('summary.clicks', 5);
-        $this->getJson('/api/v1/affiliate/referrals?landing=course:full-stack')->assertJsonPath('summary.clicks', 1)->assertJsonPath('summary.signups', 1);
-        $this->getJson('/api/v1/affiliate/referrals?landing=home')->assertJsonPath('summary.clicks', 1)->assertJsonPath('summary.signups', 0);
-        $this->getJson('/api/v1/affiliate/referrals?landing=combo:pack')->assertJsonPath('summary.clicks', 1)->assertJsonPath('summary.signups', 1);
-        $this->getJson('/api/v1/affiliate/referrals?landing=other')->assertJsonPath('summary.clicks', 1)->assertJsonPath('data.0.page', '/courses');
-        $this->getJson('/api/v1/affiliate/referrals?landing=nonsense')->assertJsonPath('summary.clicks', 0);
 
         $this->getJson('/api/v1/affiliate/referrals?tab=signups')->assertOk()
             ->assertJsonPath('data.0.student', 'Nusrat')
