@@ -62,7 +62,7 @@
                         </td>
                         <td class="whitespace-nowrap text-right">
                             @if ($profile->status === \App\Enums\AffiliateStatus::Pending)
-                                <form method="POST" action="{{ route('admin.affiliates.approve', $profile) }}" class="inline"
+                                <form method="POST" action="{{ route('admin.affiliates.approve', $profile->affiliate) }}" class="inline"
                                       onsubmit="return confirm('Approve this affiliate?')">
                                     @csrf
                                     @method('PATCH')
@@ -71,7 +71,7 @@
                                         <x-admin.icon name="check" class="size-4" />
                                     </button>
                                 </form>
-                                <form method="POST" action="{{ route('admin.affiliates.reject', $profile) }}" class="inline"
+                                <form method="POST" action="{{ route('admin.affiliates.reject', $profile->affiliate) }}" class="inline"
                                       onsubmit="return confirm('Reject this affiliate?')">
                                     @csrf
                                     @method('PATCH')
@@ -81,7 +81,7 @@
                                     </button>
                                 </form>
                             @elseif ($profile->status === \App\Enums\AffiliateStatus::Approved)
-                                <form method="POST" action="{{ route('admin.affiliates.suspend', $profile) }}" class="inline"
+                                <form method="POST" action="{{ route('admin.affiliates.suspend', $profile->affiliate) }}" class="inline"
                                       onsubmit="return confirm('Suspend this affiliate?')">
                                     @csrf
                                     @method('PATCH')
@@ -91,7 +91,7 @@
                                     </button>
                                 </form>
                             @elseif ($profile->status === \App\Enums\AffiliateStatus::Suspended)
-                                <form method="POST" action="{{ route('admin.affiliates.reactivate', $profile) }}" class="inline"
+                                <form method="POST" action="{{ route('admin.affiliates.reactivate', $profile->affiliate) }}" class="inline"
                                       onsubmit="return confirm('Reactivate this affiliate?')">
                                     @csrf
                                     @method('PATCH')

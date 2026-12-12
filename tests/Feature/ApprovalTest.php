@@ -60,6 +60,8 @@ class ApprovalTest extends TestCase
     public function test_approving_an_instructor_sends_the_bell_message_and_the_welcome_email(): void
     {
         $instructor = $this->instructor('nadia@example.com');
+        $this->assertStringContainsString('/people/instructors/'.$instructor->public_id.'/', route('admin.instructors.approve', $instructor));
+        $this->patch('/people/instructors/'.$instructor->id.'/approve')->assertNotFound();
 
         $this->patch(route('admin.instructors.approve', $instructor))->assertRedirect()->assertSessionHas('success');
 
@@ -108,15 +110,17 @@ class ApprovalTest extends TestCase
         $affiliate = Affiliate::forceCreate(['name' => 'Karim', 'email' => 'karim@example.com', 'phone' => '01812345671', 'password' => 'secret123', 'status' => 'active']);
         $profile = AffiliateProfile::create(['affiliate_id' => $affiliate->id, 'ref_code' => 'KARIM1', 'status' => AffiliateStatus::Pending]);
 
-        $this->patch(route('admin.affiliates.approve', $profile))->assertSessionHas('success');
+        $this->assertStringContainsString('/people/affiliates/'.$affiliate->public_id.'/', route('admin.affiliates.approve', $affiliate));
+        $this->patch('/people/affiliates/'.$profile->id.'/approve')->assertNotFound();   // the profile id is not an address
+        $this->patch(route('admin.affiliates.approve', $profile->affiliate))->assertSessionHas('success');
         Queue::assertPushed(SendWelcomeEmail::class, fn (SendWelcomeEmail $job) => $job->userType === 'affiliate' && $job->userId === $affiliate->id);
-        $this->patch(route('admin.affiliates.suspend', $profile))->assertSessionHas('success');
-        $this->patch(route('admin.affiliates.reactivate', $profile))->assertSessionHas('success');
+        $this->patch(route('admin.affiliates.suspend', $profile->affiliate))->assertSessionHas('success');
+        $this->patch(route('admin.affiliates.reactivate', $profile->affiliate))->assertSessionHas('success');
         $this->assertSame(['approved', 'suspended', 'reactivated'], $this->kinds($affiliate));
 
         $other = Affiliate::forceCreate(['name' => 'Rafi', 'email' => 'rafi@example.com', 'phone' => '01812345672', 'password' => 'secret123', 'status' => 'active']);
         $otherProfile = AffiliateProfile::create(['affiliate_id' => $other->id, 'ref_code' => 'RAFI1', 'status' => AffiliateStatus::Pending]);
-        $this->patch(route('admin.affiliates.reject', $otherProfile))->assertSessionHas('success');
+        $this->patch(route('admin.affiliates.reject', $otherProfile->affiliate))->assertSessionHas('success');
         $this->assertSame(['rejected'], $this->kinds($other));
         Queue::assertPushed(SendWelcomeEmail::class, 1); // no email for a rejection
     }
