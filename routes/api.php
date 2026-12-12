@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\ClassController;
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\LearnController;
 use App\Http\Controllers\Api\LearningController;
@@ -101,6 +102,7 @@ Route::prefix('v1/{type}')->where(['type' => 'student'])
         Route::post('payments', [PaymentController::class, 'store'])
             ->middleware('throttle:10,1,payment-submit');
         Route::get('payments', [PaymentController::class, 'index']);
+        Route::get('dashboard', [DashboardController::class, 'index']);
         Route::get('enrollments', [EnrollmentController::class, 'index']);
         Route::post('enrollments/{enrollmentId}/renew', [EnrollmentController::class, 'renew'])
             ->where('enrollmentId', '[0-9]+')->middleware('throttle:10,1,enrollment-renew');
@@ -116,7 +118,6 @@ Route::prefix('v1/{type}')->where(['type' => 'student'])
                 Route::get('resources', [LearnController::class, 'resources']);
             });
 
-        Route::get('classes', [ClassController::class, 'index']);
         Route::post('classes/{classId}/join', [ClassController::class, 'join'])
             ->where('classId', '[0-9]+')->middleware('throttle:20,1,class-join');
         Route::get('classes/{classId}/recording', [ClassController::class, 'recording'])

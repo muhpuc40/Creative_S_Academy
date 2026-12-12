@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources\Student;
 
+use App\Enums\ClassStatus;
+use App\Enums\ExamStatus;
 use App\Enums\ItemType;
 use App\Models\BatchAssignment;
 use App\Models\BatchClassSchedule;
@@ -98,6 +100,55 @@ class CoursePage
             'deadlines' => $this->deadlines(),
             'stages' => $this->map->stages()->map(fn (CourseCurriculum $s) => $this->stage($s, withModules: false))->values()->all(),
             'learning_outcomes' => $course->learningOutcomes->pluck('title')->values()->all(),
+        ];
+    }
+
+    /**
+     * GET dashboard: this course's part of the student's home page. Where to continue, and every
+     * upcoming live class, upcoming exam and open assignment not handed in yet (soonest first).
+     */
+    public function summary(): array
+    {
+        $enrollment = $this->map->enrollment->loadMissing(['course', 'batch']);
+        $items = $this->map->items();
+        $this->map->loadNames();
+        $ref = fn (CourseModuleItem $i) => ['item_id' => $i->id, 'title' => $this->map->title($i), 'module' => $this->moduleRef($i)];
+        $continue = $items->first(fn (CourseModuleItem $i) => !$this->map->isDone($i->id) && $this->actionable($i));
+
+        $classes = $items->where('item_type', ItemType::Live)
+            ->flatMap(fn (CourseModuleItem $i) => $this->map->classesFor($i)->map(fn (BatchClassSchedule $c) => [$i, $c]))
+            ->filter(fn (array $p) => $p[1]->status !== ClassStatus::Cancelled && now()->lte($p[1]->endsAt()))
+            ->sortBy(fn (array $p) => $p[1]->class_start_time->timestamp)
+            ->map(fn (array $p) => $ref($p[0]) + $this->classBlock($p[0], $p[1]));
+
+        $exams = $items->where('item_type', ItemType::Exam)
+            ->filter(fn (CourseModuleItem $i) => !$this->map->isDone($i->id))
+            ->map(fn (CourseModuleItem $i) => [$i, $this->map->examFor($i)])
+            ->filter(fn (array $p) => $p[1] && $p[1]->status !== ExamStatus::Cancelled && $this->submissions->examClosesAt($p[1])->isFuture())
+            ->sortBy(fn (array $p) => $p[1]->startsAt()->timestamp)
+            ->map(fn (array $p) => $ref($p[0]) + $this->examBlock($p[0], $p[1]));
+
+        $assignments = $items->where('item_type', ItemType::Assignment)
+            ->filter(fn (CourseModuleItem $i) => !$this->map->isDone($i->id))
+            ->map(fn (CourseModuleItem $i) => [$i, $this->map->assignmentFor($i)])
+            ->filter(fn (array $p) => $p[1] && $this->submissions->timing($p[1], $this->map->resultFor($p[1])) === SubmissionService::OK)
+            ->sortBy(fn (array $p) => $p[1]->due_at->timestamp)
+            ->map(fn (array $p) => $ref($p[0]) + $this->assignmentBlock($p[0], $p[1]));
+
+        return [
+            'course' => ['title' => $enrollment->course?->title, 'slug' => $enrollment->course?->slug, 'thumbnail' => $enrollment->course?->thumbnail_url],
+            'batch' => ['name' => $enrollment->batch?->name],
+            'enrollment' => [
+                'id' => $enrollment->id,
+                'progress_percent' => (float) $enrollment->progress_percent,
+                'completed_at' => $enrollment->completed_at?->toIso8601String(),
+                'has_access' => $enrollment->hasContentAccess(),
+            ],
+            'started' => $items->contains(fn (CourseModuleItem $i) => $this->map->isDone($i->id)),
+            'continue' => $continue ? $this->item($continue) + ['module' => $this->moduleRef($continue)] : null,
+            'classes' => $classes->values()->all(),
+            'exams' => $exams->values()->all(),
+            'assignments' => $assignments->values()->all(),
         ];
     }
 

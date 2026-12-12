@@ -5,25 +5,20 @@ namespace App\Http\Controllers\Api;
 use App\Enums\ItemType;
 use App\Http\Controllers\Controller;
 use App\Models\BatchClassSchedule;
-use App\Models\ClassAttendance;
 use App\Models\Enrollment;
 use App\Services\Enrollment\AccessService;
 use App\Services\Enrollment\ClassJoinService;
-use App\Services\Enrollment\CourseMap;
 use App\Services\Enrollment\ProgressService;
 use App\Support\StudentMedia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Live classes for the Join button: the list, and the tracked join that records attendance.
+ * Live classes: the tracked join that records attendance, and the class recording (with its resume point).
  * The meeting link is never listed; it only comes back from a successful join.
  */
 class ClassController extends Controller
 {
-    /** Recent classes (ended within this many days) are listed too, with the student's attendance. */
-    private const RECENT_DAYS = 14;
-
     private const MESSAGES = [
         ClassJoinService::NOT_FOUND => 'Class not found.',
         AccessService::NOT_ENROLLED => 'You are not enrolled in this class.',
@@ -34,78 +29,6 @@ class ClassController extends Controller
         ClassJoinService::ENDED => 'This class has ended.',
         ClassJoinService::NO_LINK => 'The meeting link is not ready yet. Please try again in a moment.',
     ];
-
-    /**
-     * GET /api/v1/student/classes
-     * Live classes of the student's active enrollments: "upcoming" (not ended, soonest first) and
-     * "recent" (ended in the last 14 days, newest first).
-     */
-    public function index(Request $request, ClassJoinService $joins): JsonResponse
-    {
-        $enrollments = Enrollment::where('student_id', $request->user()->id)->get()->keyBy('batch_list_id');
-
-        $classes = BatchClassSchedule::query()
-            ->whereIn('batch_list_id', $enrollments->keys())
-            ->whereHas('item', fn($q) => $q->where('item_type', ItemType::Live))
-            ->where('class_start_time', '>=', now()->subDays(self::RECENT_DAYS)->subDay())
-            ->with(['item.module.curriculum', 'liveInfo', 'batch:id,name,course_list_id', 'batch.course:id,title,slug'])
-            ->orderBy('class_start_time')
-            ->get();
-
-        $attendance = ClassAttendance::whereIn('enrollment_id', $enrollments->pluck('id'))
-            ->whereIn('class_schedule_id', $classes->pluck('id'))
-            ->get()
-            ->keyBy('class_schedule_id');
-
-
-        /** @var \Illuminate\Database\Eloquent\Collection<int, BatchClassSchedule> $classes */
-
-        // one CourseMap per enrollment (not per class): each course is loaded once
-        $maps = [];
-        $mapFor = function (int $batchId) use ($enrollments, &$maps): ?CourseMap {
-            $enrollment = $enrollments[$batchId] ?? null;
-
-            return $enrollment ? ($maps[$batchId] ??= CourseMap::for($enrollment)) : null;
-        };
-
-        $rows = $classes->map(function (BatchClassSchedule $class) use ($enrollments, $attendance, $joins, $mapFor) {
-            $reason = $joins->check($enrollments[$class->batch_list_id] ?? null, $class, $mapFor($class->batch_list_id));
-            if ($reason === AccessService::INACTIVE) {
-                return null;   // hidden item / module / stage: not shown at all
-            }
-
-            $mine = $attendance[$class->id] ?? null;
-
-            return [
-                'id' => $class->id,
-                'course' => ['title' => $class->batch?->course?->title, 'slug' => $class->batch?->course?->slug],
-                'batch' => $class->batch?->name,
-                'module' => $class->item?->module?->title,
-                'starts_at' => $class->class_start_time->toIso8601String(),
-                'ends_at' => $class->endsAt()->toIso8601String(),
-                'opens_at' => $joins->opensAt($class)->toIso8601String(),
-                'status' => $class->status->value,
-                'platform' => $class->liveInfo?->platform?->value,
-                'can_join_now' => $reason === ClassJoinService::OK,
-                'reason' => $reason === ClassJoinService::OK ? null : $reason,
-                'my_attendance' => $mine ? [
-                    'status' => $mine->status,
-                    'first_joined_at' => $mine->first_joined_at?->toIso8601String(),
-                ] : null,
-                'ended' => now()->gt($class->endsAt()),
-            ];
-        })->filter()->values();
-
-        [$recent, $upcoming] = $rows->partition(fn($row) => $row['ended']);
-        $strip = fn($row) => collect($row)->except('ended')->all();
-
-        return response()->json([
-            'data' => [
-                'upcoming' => $upcoming->map($strip)->values(),
-                'recent' => $recent->reverse()->map($strip)->values(),
-            ]
-        ]);
-    }
 
     /**
      * GET /api/v1/student/classes/{classId}/recording
