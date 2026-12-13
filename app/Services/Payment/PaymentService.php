@@ -52,7 +52,7 @@ class PaymentService
             if ($order->status === OrderStatus::Expired) {
                 throw ValidationException::withMessages(['order_id' => 'This order has expired. Please checkout again.']);
             }
-            if (!in_array($order->status, [OrderStatus::Pending, OrderStatus::PartiallyPaid], true)) {
+            if (!$order->isPayable()) {
                 throw ValidationException::withMessages(['order_id' => 'This order has nothing left to pay, or is no longer payable.']);
             }
 
@@ -109,6 +109,22 @@ class PaymentService
             ]);
 
             return $payment->load('installments.item.course', 'order');
+        });
+    }
+
+    /**
+     * Admin records money they received for an order (Sales > Payments > Record payment): the
+     * student's own submit() - same checks on the dues, the amount and the TrxID - then verify()
+     * at once, in one transaction. So enrollment, unlocking, the invoice and the student's message
+     * follow exactly as when an admin verifies a student's payment. The note says which admin.
+     */
+    public function record(Admin $admin, Order $order, array $installmentIds, array $data): Payment
+    {
+        return DB::transaction(function () use ($admin, $order, $installmentIds, $data) {
+            $student = $order->student ?? throw ValidationException::withMessages(['order_id' => "This order's student account no longer exists."]);
+            $data['note'] = trim("Recorded by admin {$admin->name}.\n".trim((string) ($data['note'] ?? '')));
+
+            return $this->verify($admin, $this->submit($student, $order->id, $installmentIds, $data));
         });
     }
 

@@ -2,7 +2,7 @@
     $color = ['pending' => 'amber', 'verified' => 'green', 'rejected' => 'red'][$payment->status->value];
     $tk = fn($amount) => 'Tk ' . number_format((float) $amount, (float) $amount == (int) $amount ? 0 : 2);
     $pending = $payment->status->value === 'pending';
-    $method = $payment->provider ?: ['mfs' => 'Mobile banking', 'bank' => 'Bank transfer', 'cash' => 'Cash'][$payment->method->value] ?? strtoupper($payment->method->value);
+    $method = $payment->provider ?: $payment->method->label();
     $order = $payment->order;
 @endphp
 <x-admin.layout title="Payment #{{ $payment->id }}">
@@ -75,7 +75,7 @@
                     <x-admin.info-list :items="[
         'Method' => $method,
         'Sent from' => $payment->sender_account,
-        'To our account' => $payment->account ? trim(($payment->account->provider ?? '') . ' ' . ($payment->account->account_no ?? '')) : null,
+        'To our account' => $payment->account?->label(),
     ]" />
                     <x-admin.info-list :items="[
         'Paid at' => $payment->paid_at?->format('d M Y, h:i A'),
@@ -84,8 +84,9 @@
     ]" />
                 </div>
                 @if ($payment->note)
-                    <p class="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600"><span
-                            class="font-medium text-slate-700">Student's note:</span> {{ $payment->note }}</p>
+                    {{-- the student's note, or "Recorded by admin ..." and theirs (Record payment) --}}
+                    <p class="mt-3 whitespace-pre-line rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600"><span
+                            class="font-medium text-slate-700">Note:</span> {{ $payment->note }}</p>
                 @endif
             </x-admin.card>
 

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 // People > Students (a student's pages are addressed by public_id, never the numeric id)
 Route::prefix('people/students')->name('admin.students.')->group(function () {
     Route::get('/', [StudentController::class, 'index'])->name('index');
+    Route::get('search', [StudentController::class, 'search'])->name('search');   // JSON, for the student search on Sales pages
     Route::get('create', [StudentController::class, 'create'])->name('create');
     Route::post('/', [StudentController::class, 'store'])->name('store');
 

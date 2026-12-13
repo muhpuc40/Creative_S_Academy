@@ -7,7 +7,6 @@ use App\Enums\VoucherStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PaymentVoucherRequest;
 use App\Models\PaymentVoucher;
-use App\Models\Student;
 use App\Services\Messaging\MessageService;
 use App\Services\Notification\StudentNotifier;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +40,6 @@ class PaymentVoucherController extends Controller
         return view('admin.vouchers.index', [
             'vouchers' => $vouchers,
             'filter' => $filter,
-            'students' => Student::where('status', 'active')->orderBy('name')->get(['id', 'name', 'email']),
         ]);
     }
 

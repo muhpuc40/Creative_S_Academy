@@ -8,14 +8,20 @@ use App\Http\Controllers\Admin\Sales\PaymentAccountController;
 use App\Http\Controllers\Admin\Sales\PaymentComboController;
 use App\Http\Controllers\Admin\Sales\PaymentVerificationController;
 use App\Http\Controllers\Admin\Sales\PaymentVoucherController;
+use App\Http\Controllers\Admin\Sales\RecordPaymentController;
 use Illuminate\Support\Facades\Route;
 
-// Payments: submitted by students (TrxID etc.), awaiting (or already given) admin verification
-// Orders: read-only list + detail, opened by order number (CSA-2611-0001), not the id
+// Orders: list + detail, opened by order number (CSA-2611-0001), not the id; an admin's new order (+ its bill)
 Route::get('orders', [OrderController::class, 'index'])->name('admin.orders.index');
+Route::get('orders/create', [OrderController::class, 'create'])->name('admin.orders.create');   // before {order}: "create" fits its pattern
+Route::post('orders', [OrderController::class, 'store'])->name('admin.orders.store');
+Route::post('orders/quote', [OrderController::class, 'quote'])->name('admin.orders.quote');
 Route::get('orders/{order:order_no}', [OrderController::class, 'show'])->where('order', '[A-Za-z0-9-]{1,30}')->name('admin.orders.show');
 
+// Payments: submitted by students (TrxID etc.), awaiting (or already given) admin verification; or recorded by an admin
 Route::get('payments', [PaymentVerificationController::class, 'index'])->name('admin.payments.index');
+Route::get('payments/create', [RecordPaymentController::class, 'create'])->name('admin.payments.create');
+Route::post('payments', [RecordPaymentController::class, 'store'])->name('admin.payments.store');
 Route::get('payments/{payment}', [PaymentVerificationController::class, 'show'])->whereNumber('payment')->name('admin.payments.show');
 Route::patch('payments/{payment}/verify', [PaymentVerificationController::class, 'verify'])->whereNumber('payment')->name('admin.payments.verify');
 Route::patch('payments/{payment}/reject', [PaymentVerificationController::class, 'reject'])->whereNumber('payment')->name('admin.payments.reject');

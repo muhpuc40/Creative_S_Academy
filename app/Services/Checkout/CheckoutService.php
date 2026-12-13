@@ -10,6 +10,7 @@ use App\Enums\PaymentPlan;
 use App\Enums\VoucherStatus;
 use App\Enums\UserStatus;
 use App\Enums\AffiliateStatus;
+use App\Models\Admin;
 use App\Models\AffiliateAttribution;
 use App\Models\Batch;
 use App\Models\Course;
@@ -29,6 +30,8 @@ use Illuminate\Validation\ValidationException;
  * Quote + create order, for a plain cart OR a combo, with an optional voucher, in one place -
  * so the pricing math is never written twice. The student's own affiliate attribution (if any,
  * from AttributionService) is attached automatically; nothing the student sends controls it.
+ * An admin can also order for a student (Sales > New order): priced and created the same way,
+ * but it credits no affiliate, and its note says which admin made it.
  */
 class CheckoutService
 {
@@ -36,23 +39,22 @@ class CheckoutService
         private readonly EnrollmentService $enrollment,
         private readonly StudentNotifier $notifier,
         private readonly InvoiceService $invoices,
-    )
-    {
+    ) {
     }
 
-    /** Read-only price preview. Nothing is written to the database. */
-    public function quote(Student $student, ?int $comboId, array $items, ?string $voucherCode): array
+    /** Read-only price preview. Nothing is written to the database. $forAdmin: errors speak of "this student", not "you". */
+    public function quote(Student $student, ?int $comboId, array $items, ?string $voucherCode, bool $forAdmin = false): array
     {
-        return $this->present($this->compute($student, $comboId, $items, $voucherCode, lock: false));
+        return $this->present($this->compute($student, $comboId, $items, $voucherCode, lock: false, forAdmin: $forAdmin));
     }
 
-    /** Prices again (this time with row locks) and creates the order. */
-    public function checkout(Student $student, ?int $comboId, array $items, ?string $voucherCode): Order
+    /** Prices again (this time with row locks) and creates the order. $admin: an admin orders for the student. */
+    public function checkout(Student $student, ?int $comboId, array $items, ?string $voucherCode, ?Admin $admin = null, ?string $note = null): Order
     {
-        return DB::transaction(function () use ($student, $comboId, $items, $voucherCode) {
-            $priced = $this->compute($student, $comboId, $items, $voucherCode, lock: true);
+        return DB::transaction(function () use ($student, $comboId, $items, $voucherCode, $admin, $note) {
+            $priced = $this->compute($student, $comboId, $items, $voucherCode, lock: true, forAdmin: $admin !== null);
 
-            return $this->persist($student, $priced);
+            return $this->persist($student, $priced, $admin, $note);
         });
     }
 
@@ -61,7 +63,7 @@ class CheckoutService
      * quote, once with row locks (inside the checkout() transaction) right before writing, so
      * a seat or a voucher that was free a second ago can't be sold twice.
      */
-    private function compute(Student $student, ?int $comboId, array $items, ?string $voucherCode, bool $lock): array
+    private function compute(Student $student, ?int $comboId, array $items, ?string $voucherCode, bool $lock, bool $forAdmin): array
     {
         if (empty($items)) {
             throw ValidationException::withMessages(['items' => 'Select at least one course.']);
@@ -101,7 +103,8 @@ class CheckoutService
             ->first();
         if ($owned) {
             $title = $courses[$owned->course_list_id]->title ?? 'a selected course';
-            throw ValidationException::withMessages(['items' => "You already have an order for \"{$title}\"."]);
+            $who = $forAdmin ? 'This student already has' : 'You already have';
+            throw ValidationException::withMessages(['items' => "{$who} an order for \"{$title}\"."]);
         }
 
         // Combo, if buying one - the student's selection must be exactly its course set,
@@ -184,7 +187,7 @@ class CheckoutService
             $voucher = $voucherQuery->first();
 
             if (!$voucher || $voucher->student_id !== $student->id || !$voucher->canBeUsed()) {
-                throw ValidationException::withMessages(['voucher_code' => 'This voucher code is not valid for your account.']);
+                throw ValidationException::withMessages(['voucher_code' => 'This voucher code is not valid for ' . ($forAdmin ? 'this student.' : 'your account.')]);
             }
 
             $afterCombo = round($subtotal - $comboDiscountTotal, 2);
@@ -253,17 +256,19 @@ class CheckoutService
         ])->all();
     }
 
-    private function persist(Student $student, array $priced): Order
+    private function persist(Student $student, array $priced, ?Admin $admin, ?string $note): Order
     {
         $total = $priced['total'];
         $isFree = $total <= 0.0;
 
         // Every purchase inside the referral window is credited, while the affiliate is still
-        // active and approved (a suspended affiliate earns nothing on new orders).
-        $attribution = AffiliateAttribution::active()
+        // active and approved (a suspended affiliate earns nothing on new orders). An admin's
+
+        // order credits no one: the admin made the sale, not the affiliate's link.
+        $attribution = $admin ? null : AffiliateAttribution::active()
             ->where('student_id', $student->id)
-            ->whereHas('affiliate', fn ($q) => $q->where('status', UserStatus::Active)
-                ->whereHas('profile', fn ($p) => $p->where('status', AffiliateStatus::Approved)))
+            ->whereHas('affiliate', fn($q) => $q->where('status', UserStatus::Active)
+                ->whereHas('profile', fn($p) => $p->where('status', AffiliateStatus::Approved)))
             ->first();
 
         $order = Order::createNumbered([
@@ -279,6 +284,7 @@ class CheckoutService
             'paid_amount' => 0,
             'expires_at' => $isFree ? null : now()->addHours(Order::PAYMENT_WINDOW_HOURS),
             'completed_at' => $isFree ? now() : null,
+            'note' => $admin ? trim("Created by admin {$admin->name}.\n" . trim((string) $note)) : null,
         ]);
 
         $opened = [];   // free courses that open right now

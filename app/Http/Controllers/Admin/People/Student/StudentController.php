@@ -8,6 +8,8 @@ use App\Http\Requests\Admin\People\StudentRequest;
 use App\Models\Student;
 use App\Services\Notification\WelcomeService;
 use App\Support\Media;
+use App\Support\StudentPicker;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -33,6 +35,29 @@ class StudentController extends Controller
             ->withQueryString();
 
         return view('admin.people.students.index', compact('students', 'status'));
+    }
+
+    /**
+     * GET /people/students/search?q= (JSON) - for the admin's student search (x-admin.student-search):
+     * up to 8 active students whose name, email, phone or roll contains q (2+ characters).
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $term = trim((string) $request->input('q'));
+        if (mb_strlen($term) < 2) {
+            return response()->json(['data' => []]);
+        }
+
+        $like = '%'.$term.'%';
+        $students = Student::query()
+            ->where('status', UserStatus::Active)
+            ->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like)
+                ->orWhere('phone', 'like', $like)->orWhere('roll', 'like', $like))
+            ->orderBy('name')
+            ->limit(8)
+            ->get(['id', 'public_id', 'name', 'email', 'phone', 'roll']);
+
+        return response()->json(['data' => StudentPicker::rows($students)]);
     }
 
     /** GET /people/students/create */

@@ -179,6 +179,13 @@
                     'Placed' => $order->created_at->format('d M Y, h:i A'),
                 ], fn ($v) => $v !== null)" />
             </x-admin.card>
+
+            @if (filled($order->note))
+                {{-- an order an admin made: who made it ("Created by admin ...") and their note. Students don't see it. --}}
+                <x-admin.card title="Note">
+                    <p class="whitespace-pre-line text-sm text-slate-700">{{ $order->note }}</p>
+                </x-admin.card>
+            @endif
         </div>
     </div>
 </x-admin.layout>

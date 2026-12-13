@@ -7,7 +7,9 @@
     ];
 @endphp
 <x-admin.layout title="Orders">
-    <x-admin.page-header title="Orders" description="Every checkout: its courses, what's paid and what's still due." />
+    <x-admin.page-header title="Orders" description="Every checkout: its courses, what's paid and what's still due.">
+        <x-admin.button :href="route('admin.orders.create')"><x-admin.icon name="plus" class="size-4" /> New order</x-admin.button>
+    </x-admin.page-header>
 
     {{-- counts per status; click one to filter --}}
     <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

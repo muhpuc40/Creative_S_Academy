@@ -1,5 +1,5 @@
 <x-admin.layout title="Vouchers">
-    <div x-data="{ open: false, form: { student_id: '', code: '', title: '', amount_type: 'flat', amount: '', expires_at: '', note: '', notify: true } }"
+    <div x-data="{ open: false, form: { code: '', title: '', amount_type: 'flat', amount: '', expires_at: '', note: '', notify: true } }"
          @keydown.escape.window="open = false">
         <x-admin.page-header title="Vouchers" description="A one-time discount code for one student.">
             <x-admin.button type="button" @click="open = true">
@@ -109,12 +109,7 @@
                 @csrf
                 <input type="hidden" name="_modal" value="1">
 
-                <x-admin.select name="student_id" label="Student" x-model="form.student_id" required>
-                    <option value="">Choose a student...</option>
-                    @foreach ($students as $student)
-                        <option value="{{ $student->id }}">{{ $student->name }} &mdash; {{ $student->email }}</option>
-                    @endforeach
-                </x-admin.select>
+                <x-admin.student-search name="student_id" label="Student" />
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-admin.select name="amount_type" label="Amount type" x-model="form.amount_type" required>

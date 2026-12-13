@@ -1,5 +1,7 @@
 <x-admin.layout title="Payments">
-    <x-admin.page-header title="Payments" description="Payments submitted by students (TrxID), waiting for (or already given) verification." />
+    <x-admin.page-header title="Payments" description="Payments students sent in (TrxID) wait here for verification. Money you received yourself: record it.">
+        <x-admin.button :href="route('admin.payments.create')"><x-admin.icon name="plus" class="size-4" /> Record payment</x-admin.button>
+    </x-admin.page-header>
 
     <form method="GET" action="{{ route('admin.payments.index') }}" class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_auto]">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by order no, student or TrxID..."

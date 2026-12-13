@@ -2,6 +2,7 @@
 
 namespace App\Services\Notification;
 
+use App\Enums\InstallmentStatus;
 use App\Enums\ItemType;
 use App\Models\BatchClassSchedule;
 use App\Models\BatchExam;
@@ -71,6 +72,24 @@ class StudentNotifier
         $body .= ' Please check the details and send it again.';
 
         $this->send($payment->student_id, new StudentAlert('payment_rejected', 'Payment not accepted', $body, self::orderUrl($order)));
+    }
+
+    /**
+     * An admin made an order for this student (Sales > New order) and it has something to pay:
+     * what it is for, what to pay now, and until when. Opens the order's page, to pay it.
+     */
+    public function orderCreated(Order $order): void
+    {
+        $order->loadMissing('items.course:id,title', 'items.installments');
+        $titles = $order->items->map(fn ($item) => $item->course?->title ?? 'a course')->all();
+        // each course's first unpaid due keeps the order (an installment plan has more later)
+        $first = round($order->items->sum(fn ($item) => (float) $item->installments->where('status', InstallmentStatus::Unpaid)->sortBy('sequence')->first()?->amount), 2);
+
+        $body = "Order {$order->order_no} for ".self::list($titles).' is ready. Pay '.self::taka($first)
+            .($first < (float) $order->total - 0.01 ? ' (the first payment)' : '')
+            .($order->expires_at ? ' before '.self::dateTime($order->expires_at) : '')
+            .' to keep your seat.';
+        $this->send($order->student_id, new StudentAlert('order_created', 'An order was made for you', $body, self::orderUrl($order)));
     }
 
     /** A free order (100% voucher, or a free course): its courses opened at checkout. @param list<string> $titles */

@@ -89,6 +89,18 @@ class Order extends Model
         return $query->whereIn('status', [OrderStatus::Pending, OrderStatus::PartiallyPaid, OrderStatus::Paid]);
     }
 
+    /** Orders that can still take a payment: waiting for payment, or partly paid. */
+    public function scopePayable(Builder $query): Builder
+    {
+        return $query->whereIn('status', [OrderStatus::Pending, OrderStatus::PartiallyPaid]);
+    }
+
+    /** See scopePayable(). */
+    public function isPayable(): bool
+    {
+        return in_array($this->status, [OrderStatus::Pending, OrderStatus::PartiallyPaid], true);
+    }
+
     /** What's still owed. 0 once fully paid. */
     public function dueAmount(): float
     {

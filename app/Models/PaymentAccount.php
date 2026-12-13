@@ -32,6 +32,12 @@ class PaymentAccount extends Model
         return $query->where('is_active', true)->orderBy('sort_order');
     }
 
+    /** "bKash · 01700000000 · CreativeSacademy", "Cash · Office cash desk": as an admin picks or sees it. */
+    public function label(): string
+    {
+        return collect([$this->provider ?: $this->method->label(), $this->account_no, $this->account_name])->filter()->join(' · ');
+    }
+
     /** Payments students made into this account. Their history must survive, see PaymentAccountController::destroy(). */
     public function payments(): HasMany
     {
