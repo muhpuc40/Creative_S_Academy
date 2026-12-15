@@ -69,7 +69,8 @@ class CheckoutService
             throw ValidationException::withMessages(['items' => 'Select at least one course.']);
         }
 
-        $courseIds = array_column($items, 'course_id');
+        // as numbers: a form post sends "12", JSON sends 12 (the combo check below compares strictly)
+        $courseIds = array_map('intval', array_column($items, 'course_id'));
         if (count($courseIds) !== count(array_unique($courseIds))) {
             throw ValidationException::withMessages(['items' => 'The same course was selected more than once.']);
         }

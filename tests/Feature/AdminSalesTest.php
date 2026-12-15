@@ -24,6 +24,7 @@ use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentAccount;
+use App\Models\PaymentCombo;
 use App\Models\PaymentVoucher;
 use App\Models\PayoutSetting;
 use App\Models\Student;
@@ -314,6 +315,28 @@ class AdminSalesTest extends TestCase
         $this->get(route('admin.orders.show', $order))->assertOk()
             ->assertSee('Created by admin')->assertSee('Paying at the office on Sunday')
             ->assertDontSee('Referred by');
+    }
+
+    public function test_a_combo_with_a_voucher_is_saved_from_the_form(): void
+    {
+        // a browser form sends every value as text
+        $other = $this->otherCourse();
+        $combo = PaymentCombo::create(['title' => 'Two courses', 'slug' => 'two-courses', 'price_type' => 'percent', 'price_value' => 50, 'ends_at' => now()->addMonth(), 'is_active' => true]);
+        $combo->courses()->sync([$this->course->id, $other->id]);
+        $this->voucher(['amount_type' => 'percent', 'amount' => 10]);
+        $items = collect([$this->course, $other])->map(fn (Course $course) => [
+            'course_id' => (string) $course->id,
+            'batch_id' => (string) Batch::where('course_list_id', $course->id)->value('id'),
+            'payment_plan' => 'full',
+        ])->all();
+
+        $this->post(route('admin.orders.store'), ['student_id' => (string) $this->student->id, 'combo_id' => (string) $combo->id, 'items' => $items, 'voucher_code' => 'NUSRAT500'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $order = Order::sole();
+        $this->assertSame($combo->id, $order->payment_combo_id);
+        $this->assertGreaterThan(0, (float) $order->combo_discount);
+        $this->assertGreaterThan(0, (float) $order->voucher_discount);
     }
 
     public function test_a_free_order_opens_its_courses_without_a_pay_message(): void
