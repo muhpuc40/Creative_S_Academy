@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** One course a student has access to. One row per order_item - see the migration's comment. */
 class Enrollment extends Model
@@ -59,6 +60,12 @@ class Enrollment extends Model
     public function results(): HasMany
     {
         return $this->hasMany(EnrollmentResult::class);
+    }
+
+    /** @return HasOne<Certificate, $this> issued once the course is completed and fully paid */
+    public function certificate(): HasOne
+    {
+        return $this->hasOne(Certificate::class);
     }
 
     /** Renewal order items that extend this enrollment. */

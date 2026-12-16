@@ -11,19 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
-/**
- * Test accounts for local development (all fake). Password for all: Password@123
- *
- *   admin@csa.com
- *   instructor1..5@csa.com
- *   student1..24@csa.com
- *     student1  = normal, verified            student3 = suspended
- *     student4  = NOT verified yet            student24 = deleted (soft)
- *   affiliate1..7@csa.com
- *     affiliate1,2 = approved (ref link works)   affiliate3 = pending
- *     affiliate4   = pending + NOT verified      affiliate5 = rejected
- *     affiliate6   = program suspended           affiliate7 = ACCOUNT suspended (cannot log in)
- */
+
 class DemoUsersSeeder extends Seeder
 {
     public function run(): void
@@ -33,7 +21,7 @@ class DemoUsersSeeder extends Seeder
             $verified = ['password' => $password, 'verified_at' => now(), 'verified_channel' => 'email'];
 
             $superAdmin = Admin::firstOrCreate(['email' => 'admin@csa.com'], $verified + [
-                'name' => 'Super Admin',
+                'name' => 'Shahriar Noman Sifat',
                 'phone' => '01700000000',
                 'status' => 'active',
             ]);

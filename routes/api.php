@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\ComboController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\HomeController;
@@ -42,6 +43,8 @@ Route::prefix('v1')->middleware('throttle:120,1,public-api')->group(function () 
     Route::post('ref/{ref_code}/click', [AffiliateClickController::class, 'click']);
     Route::get('ref/attribution', [AffiliateClickController::class, 'attribution']);
     Route::get('payment-accounts', [PaymentController::class, 'accounts']);
+    Route::get('certificates/{token}', [CertificateController::class, 'show'])->where('token', '[a-z0-9]{20}');
+    Route::get('certificates/{token}/download', [CertificateController::class, 'download'])->where('token', '[a-z0-9]{20}')->name('api.certificates.download');
 });
 
 

@@ -15,6 +15,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemInstallment;
 use App\Models\PayoutSetting;
+use App\Services\Certificate\CertificateService;
 use Carbon\CarbonInterface;
 
 /**
@@ -30,6 +31,8 @@ class EnrollmentService
     /** syncItemState() results: the course just opened / a paid renewal just extended access. */
     public const ENROLLED = 'enrolled';
     public const RENEWED = 'renewed';
+
+    public function __construct(private CertificateService $certificates) {}
 
     /**
      * Master-plan core:
@@ -80,6 +83,11 @@ class EnrollmentService
 
         if ($allPaid) {
             $this->releaseCommission($item);
+
+            // the last due of a course the student already completed: issue its certificate now
+            if ($enrollment = Enrollment::where('order_item_id', $item->id)->first()) {
+                $this->certificates->issueFor($enrollment);
+            }
         }
 
         return $changed;

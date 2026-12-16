@@ -23,11 +23,6 @@
             <x-admin.button :href="route('admin.students.index')" variant="secondary">
                 <x-admin.icon name="arrow-left" class="size-4" /> Back
             </x-admin.button>
-            @if ($student->isActive())
-                <x-admin.button :href="route('admin.orders.create', ['student' => $student->public_id])">
-                    <x-admin.icon name="plus" class="size-4" /> New order
-                </x-admin.button>
-            @endif
         </x-admin.page-header>
 
         <div class="mb-6 border-b border-slate-200">

@@ -14,10 +14,8 @@ use Illuminate\Database\Seeder;
  * Batches, class schedule, exams and assignments (run CourseDemoSeeder first).
  *   php artisan db:seed --class=BatchDemoSeeder
  *
- * One batch per course (d = days from today):
- *  full-stack-web-development  running, no deadline -> always open (has held classes)
- *  flutter-app-development     upcoming, deadline in 10 days, 20 seats
- *  python-for-data-science     upcoming, no seat limit
+ * One running batch per course, started 10 days ago, no enroll deadline (always open).
+ * Live class, recorded class and exam are already held; the assignment is still open.
  */
 class BatchDemoSeeder extends Seeder
 {
@@ -36,40 +34,27 @@ class BatchDemoSeeder extends Seeder
             $this->instructors = [Instructor::create(['name' => 'Demo Instructor', 'email' => 'demo.instructor@example.com', 'password' => 'Password@123'])->id];
         }
 
-        // slug => [ [status, start d, end d, deadline d|null, extended d|null, seats|null, extra] ... ]
-        $plan = [
-            'full-stack-web-development' => [['running', -10, 120, null, null, 40, []]],
-            'flutter-app-development' => [['upcoming', 15, 120, 10, null, 20, []]],
-            'python-for-data-science' => [['upcoming', 21, 110, 14, null, null, []]],
-        ];
+        // slug => seats
+        $plan = ['graphic-design' => 30, 'full-stack-web-development' => 40];
 
-        foreach ($plan as $slug => $batches) {
+        foreach ($plan as $slug => $seats) {
             $course = Course::where('slug', $slug)->first();
             if (! $course) {
                 continue;
             }
-            foreach ($batches as $i => [$status, $start, $end, $deadline, $extended, $seats, $extra]) {
-                $batch = Batch::create([
-                    'course_list_id' => $course->id,
-                    'name' => 'Batch '.($i + 1),
-                    'code' => $this->code($course),
-                    'instructor_id' => $this->instructors[($course->id + $i) % count($this->instructors)],
-                    'start_date' => $this->day($start),
-                    'approx_end_date' => $this->day($end),
-                    'enroll_deadline' => $deadline === null ? null : $this->day($deadline),
-                    'extended_enroll_deadline' => $extended === null ? null : $this->day($extended),
-                    'seat_limit' => $seats,
-                    'status' => $status,
-                    'is_active' => $extra['is_active'] ?? true,
-                ]);
+            $batch = Batch::create([
+                'course_list_id' => $course->id,
+                'name' => 'Batch 1',
+                'code' => $this->code($course),
+                'instructor_id' => $this->instructors[$course->id % count($this->instructors)],
+                'start_date' => $this->day(-10),
+                'approx_end_date' => $this->day(120),
+                'seat_limit' => $seats,
+                'status' => 'running',
+                'is_active' => true,
+            ]);
 
-                if ($status !== 'cancelled') {
-                    $this->schedule($batch, $course);
-                }
-                if (! empty($extra['deleted'])) {
-                    $batch->delete();
-                }
-            }
+            $this->schedule($batch, $course);
         }
     }
 
@@ -89,20 +74,17 @@ class BatchDemoSeeder extends Seeder
         return $prefix.'-'.$this->codeCount[$prefix];
     }
 
-    /** Classes, exams and assignments for the first modules of the course. */
+    /** Classes, exams and assignments for every module of the course. */
     private function schedule(Batch $batch, Course $course): void
     {
         $moduleIds = $course->modules()->where('course_modules.is_active', true)->orderBy('course_modules.id')->pluck('course_modules.id');
         $items = CourseModuleItem::whereIn('course_modules_id', $moduleIds)->where('is_active', true)->get()->groupBy('course_modules_id');
 
-        $finished = $batch->status->value === 'completed';
-        $running = $batch->status->value === 'running';
         $start = Carbon::parse($batch->start_date);
-        $count = $finished || $running ? 5 : 2;      // modules scheduled
         $day = 0;
         $platforms = ['zoom', 'meet', 'other'];
 
-        foreach ($moduleIds->take($count) as $m => $moduleId) {
+        foreach ($moduleIds as $m => $moduleId) {
             $moduleItems = $items[$moduleId] ?? collect();
             $live = $moduleItems->firstWhere('item_type.value', 'live');
             $recorded = $moduleItems->firstWhere('item_type.value', 'recorded');
@@ -112,11 +94,7 @@ class BatchDemoSeeder extends Seeder
             // live class
             if ($live) {
                 $time = $start->copy()->addDays($day += 3)->setTime(20, 0);
-                $past = $time->isPast();
-                $status = $past ? 'held' : 'scheduled';
-                if ($running && $m === 3) {
-                    $status = 'cancelled';   // one cancelled class
-                }
+                $status = $time->isPast() ? 'held' : 'scheduled';
                 $class = $batch->classes()->create([
                     'course_module_items_id' => $live->id, 'class_start_time' => $time,
                     'instructor_id' => $batch->instructor_id, 'status' => $status,
@@ -150,7 +128,7 @@ class BatchDemoSeeder extends Seeder
                     'exam_date' => $date, 'start_time' => '10:00', 'duration_minutes' => 60, 'total_marks' => 50, 'pass_marks' => 20,
                     'instruction' => 'Bring your own laptop. No mobile phone allowed.',
                     'status' => $over ? 'finished' : 'scheduled',
-                    'result_published_at' => $over && $m % 2 === 0 ? $date->copy()->addDays(3) : null,   // some results not published yet
+                    'result_published_at' => $over ? $date->copy()->addDay() : null,
                 ]);
             }
 

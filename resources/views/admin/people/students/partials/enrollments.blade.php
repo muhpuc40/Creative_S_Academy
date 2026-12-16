@@ -9,6 +9,7 @@
                 <th>Progress</th>
                 <th>Enrolled</th>
                 <th>Access until</th>
+                <th>Certificate</th>
             </x-slot:head>
             @foreach ($student->enrollments as $enrollment)
                 <tr class="cursor-pointer hover:bg-slate-50" onclick="window.location='{{ route('admin.enrollments.show', $enrollment) }}'">
@@ -25,6 +26,13 @@
                     </td>
                     <td class="whitespace-nowrap text-slate-500">{{ $enrollment->enrolled_at?->format('d M Y') ?? '—' }}</td>
                     <td class="whitespace-nowrap text-slate-500">{{ $enrollment->access_expires_at?->format('d M Y') ?? 'No end' }}</td>
+                    <td class="whitespace-nowrap">
+                        @if ($enrollment->certificate)
+                            <a href="{{ route('admin.certificates.show', $enrollment->certificate) }}" class="font-mono text-xs font-medium text-indigo-600 hover:text-indigo-500">{{ $enrollment->certificate->certificate_no }}</a>
+                        @else
+                            <span class="text-slate-400">—</span>
+                        @endif
+                    </td>
                 </tr>
             @endforeach
         </x-admin.table>

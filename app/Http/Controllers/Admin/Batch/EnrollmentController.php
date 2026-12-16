@@ -13,6 +13,7 @@ use App\Models\BatchExam;
 use App\Models\ClassAttendance;
 use App\Models\CourseModuleItem;
 use App\Models\Enrollment;
+use App\Services\Certificate\CertificateService;
 use App\Services\Enrollment\AccessExtensionService;
 use App\Services\Enrollment\CourseMap;
 use App\Services\Enrollment\ProgressService;
@@ -24,14 +25,14 @@ use InvalidArgumentException;
 
 /**
  * One student in one batch (opened from the batch's Students tab): progress module by module with
- * excuse / undo, results, attendance, and the access period with "Extend access".
+ * excuse / undo, results, attendance, the access period with "Extend access", and the certificate.
  */
 class EnrollmentController extends Controller
 {
     public function __construct(private ProgressService $progress) {}
 
     /** GET enrollments/{enrollment} */
-    public function show(Enrollment $enrollment): View
+    public function show(Enrollment $enrollment, CertificateService $certificates): View
     {
         $enrollment->load([
             'student', 'course:id,title,slug,thumbnail', 'batch:id,name,code,start_date,course_list_id',
@@ -82,6 +83,8 @@ class EnrollmentController extends Controller
         $attended = $classes->whereIn('status', [ClassAttendance::STATUS_PRESENT, ClassAttendance::STATUS_LATE])->count();
         $counted = $attended + $classes->where('status', 'absent')->count();
 
+        $certificate = $enrollment->certificate()->with('student:id,name')->first();
+
         return view('admin.enrollments.show', [
             'enrollment' => $enrollment,
             'stages' => $stages,
@@ -89,6 +92,8 @@ class EnrollmentController extends Controller
             'classes' => $classes,
             'attendancePercent' => $counted > 0 ? round($attended / $counted * 100) : null,
             'renewals' => $enrollment->renewals()->whereNotNull('renewed_until')->with('order:id,order_no,completed_at')->latest('id')->get(),
+            'certificate' => $certificate,
+            'certificateWaiting' => $certificate ? null : $certificates->waitingFor($enrollment),   // why not issued yet
         ]);
     }
 

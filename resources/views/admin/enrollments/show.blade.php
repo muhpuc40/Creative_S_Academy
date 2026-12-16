@@ -254,6 +254,19 @@
                 </x-admin.card>
             @endif
 
+            <x-admin.card title="Certificate">
+                @if ($certificate)
+                    <x-admin.info-list :items="[
+                        'Number' => $certificate->certificate_no,
+                        'Issued' => $certificate->issued_at->format('d M Y'),
+                    ]" />
+                    <x-admin.certificate-actions :certificate="$certificate" class="mt-3" />
+                    <x-admin.button :href="route('admin.certificates.show', $certificate)" variant="secondary" size="sm" class="mt-3 w-full">Open certificate</x-admin.button>
+                @else
+                    <p class="text-sm text-slate-500">Not issued yet. {{ $certificateWaiting }}</p>
+                @endif
+            </x-admin.card>
+
             <x-admin.card title="Order">
                 <x-admin.info-list :items="[
                     'Order' => $enrollment->orderItem?->order?->order_no,

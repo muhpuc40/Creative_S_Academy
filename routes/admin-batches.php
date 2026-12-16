@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\Batch\BatchAssignmentController;
 use App\Http\Controllers\Admin\Batch\BatchClassController;
 use App\Http\Controllers\Admin\Batch\BatchController;
 use App\Http\Controllers\Admin\Batch\BatchExamController;
+use App\Http\Controllers\Admin\Batch\CertificateController;
 use App\Http\Controllers\Admin\Batch\EnrollmentController;
 use App\Http\Controllers\Admin\Batch\SubmissionController;
 use App\Models\Batch;
@@ -56,3 +57,9 @@ Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show'])->w
 Route::post('enrollments/{enrollment}/extend', [EnrollmentController::class, 'extend'])->whereNumber('enrollment')->name('admin.enrollments.extend');
 Route::post('enrollments/{enrollment}/items/{item}/excuse', [EnrollmentController::class, 'excuse'])->whereNumber(['enrollment', 'item'])->name('admin.enrollments.excuse');
 Route::delete('enrollments/{enrollment}/items/{item}/excuse', [EnrollmentController::class, 'unexcuse'])->whereNumber(['enrollment', 'item'])->name('admin.enrollments.unexcuse');
+
+// Certificates of completion (issued on their own): list, one certificate (by its number, CRT-2612-0001), resend, fix the name
+Route::get('certificates', [CertificateController::class, 'index'])->name('admin.certificates.index');
+Route::get('certificates/{certificate:certificate_no}', [CertificateController::class, 'show'])->where('certificate', 'CRT-[0-9]{4}-[0-9]{4,}')->name('admin.certificates.show');
+Route::post('certificates/{certificate}/resend', [CertificateController::class, 'resend'])->whereNumber('certificate')->name('admin.certificates.resend');
+Route::patch('certificates/{certificate}/name', [CertificateController::class, 'rename'])->whereNumber('certificate')->name('admin.certificates.rename');

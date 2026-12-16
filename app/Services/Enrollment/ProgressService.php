@@ -6,6 +6,7 @@ use App\Models\Admin;
 use App\Models\CourseModuleItem;
 use App\Models\Enrollment;
 use App\Models\EnrollmentProgress;
+use App\Services\Certificate\CertificateService;
 use InvalidArgumentException;
 
 /**
@@ -23,6 +24,8 @@ use InvalidArgumentException;
  */
 class ProgressService
 {
+    public function __construct(private CertificateService $certificates) {}
+
     /**
      * Mark an item done (marked | attended | recording | opened | submitted). Doing it again is
      * harmless. An item the admin had excused becomes completed. $map: the CourseMap the caller
@@ -146,15 +149,23 @@ class ProgressService
         $this->recalculate($enrollment);
     }
 
-    /** Works out progress_percent again and saves it (and completed_at at the first 100%). */
+    /**
+     * Works out progress_percent again and saves it (and completed_at at the first 100%, which
+     * also issues the certificate if every due is paid).
+     */
     public function recalculate(Enrollment $enrollment, ?CourseMap $map = null): float
     {
         $percent = $this->percent($enrollment, $map);
+        $wasCompleted = $enrollment->completed_at !== null;
 
         $enrollment->forceFill([
             'progress_percent' => $percent,
             'completed_at' => $enrollment->completed_at ?? ($percent >= 100 ? now() : null),
         ])->save();
+
+        if (! $wasCompleted && $enrollment->completed_at !== null) {
+            $this->certificates->issueFor($enrollment);
+        }
 
         return $percent;
     }

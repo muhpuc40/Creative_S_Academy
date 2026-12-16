@@ -6,6 +6,7 @@ use App\Enums\InstallmentStatus;
 use App\Enums\ItemType;
 use App\Models\BatchClassSchedule;
 use App\Models\BatchExam;
+use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\CoursePrice;
 use App\Models\Enrollment;
@@ -126,6 +127,15 @@ class StudentNotifier
         }
 
         $this->send($enrollment->student_id, new StudentAlert('access_ending', 'Course access ends soon', $body, self::MY_COURSES));
+    }
+
+    /** A course was completed (and fully paid): its certificate is ready. Opens the course's page. */
+    public function certificateIssued(Certificate $certificate, ?string $courseSlug): void
+    {
+        $body = "Congratulations on completing {$certificate->data['course']}! View, download or share your certificate.";
+        $url = $courseSlug ? self::MY_COURSES.'/'.rawurlencode($courseSlug) : self::MY_COURSES;
+
+        $this->send($certificate->student_id, new StudentAlert('certificate_issued', 'Your certificate is ready', $body, $url));
     }
 
     // ------------------------------------------------------------------ results

@@ -105,7 +105,7 @@ class EarningTest extends TestCase
             ->assertJsonPath('data.timeline.3.step', 'paid')
             ->assertJsonMissingPath('data.phone');
         $this->assertStringStartsWith('10% of ৳', $detail->json('data.calculation'));
-        $this->assertStringContainsString('Before “', $detail->json('data.installments.1.due'));
+        $this->assertSame('Any time', $detail->json('data.installments.1.due'));   // the demo's 2nd installment locks no module
 
         // the rest paid: on hold for hold_days, then ready
         $rest = $dues->slice(1)->pluck('id')->all();
