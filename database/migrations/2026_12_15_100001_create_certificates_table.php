@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * App\Services\Certificate\CertificateService once the course is completed (100% progress) and
  * every due of it is paid. `data` keeps a copy of what the certificate prints, so a later change
  * to the student's name or the course title doesn't change a certificate already issued.
+ * An admin can reject one (with a reason): its public page and PDF stop working until restored.
  */
 return new class extends Migration
 {
@@ -26,6 +27,9 @@ return new class extends Migration
             $table->timestamp('issued_at');
             $table->timestamp('emailed_at')->nullable();              // last time the email went out
             $table->timestamp('sms_sent_at')->nullable();             // last time the SMS (with the link) went out
+            $table->text('reject_reason')->nullable();                // why an admin rejected it (admins only)
+            $table->timestamp('rejected_at')->nullable();             // set = rejected: no public page, no PDF
+            $table->foreignId('rejected_by')->nullable()->constrained('admins')->nullOnDelete();
             $table->timestamps();
 
             $table->unique(['student_id', 'course_list_id']);         // one per student per course

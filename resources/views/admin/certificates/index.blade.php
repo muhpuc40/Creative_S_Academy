@@ -1,10 +1,10 @@
 {{-- Certificates of completion. See Admin\Batch\CertificateController. --}}
-@php $filtered = request()->filled('q') || $courseId; @endphp
+@php $filtered = request()->filled('q') || $courseId || $status; @endphp
 <x-admin.layout title="Certificates">
     <x-admin.page-header title="Certificates"
         description="Issued on their own once a student completes a course and has paid all of it." />
 
-    <form method="GET" action="{{ route('admin.certificates.index') }}" class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_16rem_auto]">
+    <form method="GET" action="{{ route('admin.certificates.index') }}" class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_16rem_10rem_auto]">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by number, name, email or phone..."
                class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
 
@@ -13,6 +13,12 @@
             @foreach ($courses as $course)
                 <option value="{{ $course->id }}" @selected($courseId === $course->id)>{{ $course->title }}</option>
             @endforeach
+        </select>
+
+        <select name="status" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+            <option value="">All</option>
+            <option value="valid" @selected($status === 'valid')>Valid</option>
+            <option value="rejected" @selected($status === 'rejected')>Rejected</option>
         </select>
 
         <div class="flex gap-2">
@@ -43,6 +49,9 @@
                         <td class="whitespace-nowrap">
                             <a href="{{ route('admin.certificates.show', $certificate) }}" class="font-mono text-xs font-medium text-indigo-600 hover:text-indigo-500">{{ $certificate->certificate_no }}</a>
                             <p class="text-xs text-slate-500">{{ $certificate->issued_at->format('d M Y') }}</p>
+                            @if ($certificate->isRejected())
+                                <x-admin.badge color="red" class="mt-1">Rejected</x-admin.badge>
+                            @endif
                         </td>
                         <td>
                             <p class="font-medium text-slate-900">{{ $certificate->data['name'] }}</p>

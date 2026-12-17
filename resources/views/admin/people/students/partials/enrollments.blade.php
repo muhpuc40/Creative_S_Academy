@@ -29,6 +29,9 @@
                     <td class="whitespace-nowrap">
                         @if ($enrollment->certificate)
                             <a href="{{ route('admin.certificates.show', $enrollment->certificate) }}" class="font-mono text-xs font-medium text-indigo-600 hover:text-indigo-500">{{ $enrollment->certificate->certificate_no }}</a>
+                            @if ($enrollment->certificate->isRejected())
+                                <span class="ml-1 text-xs text-red-600">Rejected</span>
+                            @endif
                         @else
                             <span class="text-slate-400">—</span>
                         @endif

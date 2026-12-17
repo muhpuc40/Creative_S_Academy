@@ -39,7 +39,7 @@ class SendCertificate implements ShouldQueue
     {
         $certificate = Certificate::with('student')->find($this->certificateId);
         $student = $certificate?->student;
-        if (!$student) {
+        if (!$student || $certificate->isRejected()) {   // rejected before the job ran: send nothing
             return;
         }
 

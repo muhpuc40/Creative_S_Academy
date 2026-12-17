@@ -5,6 +5,7 @@ namespace App\Services\Certificate;
 use App\Enums\InstallmentStatus;
 use App\Enums\OrderItemStatus;
 use App\Jobs\SendCertificate;
+use App\Models\Admin;
 use App\Models\Certificate;
 use App\Models\Enrollment;
 use App\Models\OrderItemInstallment;
@@ -114,6 +115,26 @@ class CertificateService
     }
 
     /**
+     * Rejects a certificate: its public page and PDF stop working (the API answers 404) and it is
+     * no longer sent. Nothing is sent to the student. It stays the student's one certificate for
+     * this course, so a new one isn't issued; restore() brings it back.
+     */
+    public function reject(Certificate $certificate, Admin $admin, string $reason): void
+    {
+        $certificate->update([
+            'reject_reason' => trim($reason),
+            'rejected_at' => now(),
+            'rejected_by' => $admin->id,
+        ]);
+    }
+
+    /** Undoes reject(): the same certificate (number, link) works again. */
+    public function restore(Certificate $certificate): void
+    {
+        $certificate->update(['reject_reason' => null, 'rejected_at' => null, 'rejected_by' => null]);
+    }
+
+    /**
      * Email (with the PDF) and/or SMS (with the link) to the student. Queued; runs after the
      * current transaction commits. @param list<string> $channels some of CHANNELS
      */
@@ -148,7 +169,7 @@ class CertificateService
             'nameSize' => match (true) { mb_strlen($d['name']) > 40 => 22, mb_strlen($d['name']) > 28 => 27, default => 32},
             'courseSize' => match (true) { mb_strlen($d['course']) > 60 => 13, mb_strlen($d['course']) > 40 => 16, default => 19},
             'logo' => DocumentImages::logo(config('certificate.logo'), $forPdf),
-            'watermark' => DocumentImages::logo_png(config('certificate.watermark'), $forPdf),
+            'watermark' => DocumentImages::image(config('certificate.watermark')),
             'seal' => DocumentImages::image(config('certificate.seal')),
             'qr' => 'data:image/svg+xml;base64,' . base64_encode(
                 (string) QrCode::format('svg')->size(220)->margin(0)->errorCorrection('M')->color(26, 21, 48)->generate($certificate->url())

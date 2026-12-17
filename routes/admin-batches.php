@@ -58,8 +58,10 @@ Route::post('enrollments/{enrollment}/extend', [EnrollmentController::class, 'ex
 Route::post('enrollments/{enrollment}/items/{item}/excuse', [EnrollmentController::class, 'excuse'])->whereNumber(['enrollment', 'item'])->name('admin.enrollments.excuse');
 Route::delete('enrollments/{enrollment}/items/{item}/excuse', [EnrollmentController::class, 'unexcuse'])->whereNumber(['enrollment', 'item'])->name('admin.enrollments.unexcuse');
 
-// Certificates of completion (issued on their own): list, one certificate (by its number, CRT-2612-0001), resend, fix the name
+// Certificates of completion (issued on their own): list, one certificate (by its number, CRT-2612-0001), resend, fix the name, reject / restore
 Route::get('certificates', [CertificateController::class, 'index'])->name('admin.certificates.index');
 Route::get('certificates/{certificate:certificate_no}', [CertificateController::class, 'show'])->where('certificate', 'CRT-[0-9]{4}-[0-9]{4,}')->name('admin.certificates.show');
 Route::post('certificates/{certificate}/resend', [CertificateController::class, 'resend'])->whereNumber('certificate')->name('admin.certificates.resend');
 Route::patch('certificates/{certificate}/name', [CertificateController::class, 'rename'])->whereNumber('certificate')->name('admin.certificates.rename');
+Route::post('certificates/{certificate}/reject', [CertificateController::class, 'reject'])->whereNumber('certificate')->name('admin.certificates.reject');
+Route::delete('certificates/{certificate}/reject', [CertificateController::class, 'restore'])->whereNumber('certificate')->name('admin.certificates.restore');

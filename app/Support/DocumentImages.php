@@ -22,16 +22,6 @@ class DocumentImages
         return 'data:image/svg+xml;base64,' . base64_encode($forPdf ? self::solidGradients($svg) : $svg);
     }
 
-    public static function logo_png(string $path, bool $forPdf): ?string
-    {
-        if (!is_file($path)) {
-            return null;
-        }
-        $svg = (string) file_get_contents($path);
-
-        return 'data:image/png+xml;base64,' . base64_encode($forPdf ? self::solidGradients($svg) : $svg);
-    }
-
     /** A file as a data URI, or null if it's missing. */
     public static function image(string $path): ?string
     {

@@ -12,7 +12,8 @@ use Illuminate\Support\Carbon;
 /**
  * A certificate for the website's public page (/certificate/{token}) and its PDF. No login: the
  * random token from the certificate's link is the key. Made to be shared; the QR code on the
- * certificate opens that page, which is how anyone checks that it is genuine.
+ * certificate opens that page, which is how anyone checks that it is genuine. A rejected
+ * certificate gives 404 (page and PDF).
  */
 class CertificateController extends Controller
 {
@@ -50,8 +51,9 @@ class CertificateController extends Controller
         ]);
     }
 
+    /** A rejected certificate is as good as unknown here: 404. */
     private function find(string $token): Certificate
     {
-        return Certificate::where('token', $token)->firstOrFail();
+        return Certificate::valid()->where('token', $token)->firstOrFail();
     }
 }

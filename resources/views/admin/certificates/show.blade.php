@@ -2,6 +2,7 @@
 @php
     $student = $certificate->student;
     $renamed = $student && $student->name !== $d['name'];
+    $rejected = $certificate->isRejected();
 @endphp
 <x-admin.layout :title="$certificate->certificate_no">
     @push('styles')
@@ -13,12 +14,26 @@
         <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-3">
                 <h1 class="font-mono text-2xl font-semibold text-slate-900">{{ $certificate->certificate_no }}</h1>
-                <x-admin.badge color="green">Issued {{ $certificate->issued_at->format('d M Y') }}</x-admin.badge>
+                @if ($rejected)
+                    <x-admin.badge color="red">Rejected</x-admin.badge>
+                @else
+                    <x-admin.badge color="green">Issued {{ $certificate->issued_at->format('d M Y') }}</x-admin.badge>
+                @endif
             </div>
             <p class="mt-1 text-sm text-slate-500">{{ $d['name'] }} · {{ $d['course'] }} · Batch {{ $d['batch'] }}</p>
         </div>
         <x-admin.back-button :fallback="route('admin.certificates.index')" class="shrink-0" />
     </div>
+
+    @if ($rejected)
+        <div class="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-inset ring-red-600/20">
+            <p>
+                <span class="font-medium">Rejected</span> on {{ $certificate->rejected_at->format('d M Y, h:i A') }}
+                by {{ $certificate->rejectedBy?->name ?? 'a removed admin' }}. Its page and PDF don't open.
+            </p>
+            <p class="mt-1 whitespace-pre-line"><span class="font-medium">Reason:</span> {{ $certificate->reject_reason }}</p>
+        </div>
+    @endif
 
     @if ($errors->any())
         <x-admin.alert type="error" class="mb-6">{{ $errors->first() }}</x-admin.alert>
@@ -28,7 +43,7 @@
         <div class="space-y-6 lg:col-span-2">
             <x-admin.card title="Certificate">
                 <x-slot:actions>
-                    <x-admin.certificate-actions :certificate="$certificate" />
+                    <x-admin.certificate-actions :certificate="$certificate" reject />
                 </x-slot:actions>
                 {{-- the real certificate, scaled to the card's width --}}
                 <div x-data="{ scale: 1 }" x-init="

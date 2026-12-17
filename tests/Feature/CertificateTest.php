@@ -269,7 +269,7 @@ class CertificateTest extends TestCase
         $this->assertStringContainsString('Rahim Uddin', $html);
         $this->assertStringContainsString($certificate->certificate_no, $html);
         $this->assertStringContainsString('data:image/svg+xml;base64,', $html);   // QR and logo
-        $this->assertMatchesRegularExpression('/<img src="data:image\/svg\+xml;base64,[^"]+" alt="" class="watermark">/', $html);
+        $this->assertMatchesRegularExpression('/<img src="data:image\/png;base64,[^"]+" alt="" class="watermark">/', $html);   // public\watermark.png
         $this->assertStringNotContainsString('@font-face', $html);                 // the website sets the font
         $this->assertStringNotContainsString('01812345678', $res->getContent());
         $this->assertStringNotContainsString('rahim.uddin@example.com', $res->getContent());
@@ -342,13 +342,15 @@ class CertificateTest extends TestCase
             ->assertSee($certificate->url(), false)
             ->assertSee($certificate->downloadUrl(), false)
             ->assertSee('class="cert"', false)                                       // the certificate itself
-            ->assertSee(route('admin.enrollments.show', $certificate->enrollment_id), false);
+            ->assertSee(route('admin.enrollments.show', $certificate->enrollment_id), false)
+            ->assertSee(route('admin.certificates.reject', $certificate->id), false);   // Reject, beside Resend
         $this->get('/certificates/CRT-0000-0000')->assertNotFound();
 
         // the student's page links to it, and so does the enrollment page
         $this->get(route('admin.students.show', $this->student))->assertOk()->assertSee(route('admin.certificates.show', $certificate), false);
         $this->get(route('admin.enrollments.show', $certificate->enrollment_id))->assertOk()
-            ->assertSee($certificate->certificate_no)->assertSee('Open certificate');
+            ->assertSee($certificate->certificate_no)->assertSee('Open certificate')
+            ->assertDontSee(route('admin.certificates.reject', $certificate->id), false);   // only on the certificate page
 
         $this->get(route('admin.dashboard'))->assertSee(route('admin.certificates.index'), false);   // in the sidebar
     }
@@ -400,5 +402,67 @@ class CertificateTest extends TestCase
         $order->items->first()->update(['status' => 'cancelled']);
         $this->get(route('admin.enrollments.show', $enrollment))->assertOk()
             ->assertSee('The course was cancelled or refunded.');
+    }
+
+    public function test_admin_rejects_a_certificate_and_it_stops_working_until_restored(): void
+    {
+        Queue::fake();
+        $certificate = $this->certificate();
+        $admin = $this->signInAdmin();
+        $api = '/api/v1/certificates/'.$certificate->token;
+
+        // a reason is required
+        $this->post(route('admin.certificates.reject', $certificate->id), ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->assertFalse($certificate->fresh()->isRejected());
+
+        $this->post(route('admin.certificates.reject', $certificate->id), ['reason' => '  Issued by mistake. '])
+            ->assertSessionHas('success', "Certificate {$certificate->certificate_no} is rejected. Its page and PDF no longer open.");
+        $rejected = $certificate->fresh();
+        $this->assertSame('Issued by mistake.', $rejected->reject_reason);
+        $this->assertNotNull($rejected->rejected_at);
+        $this->assertSame($admin->id, $rejected->rejected_by);
+        $this->assertTrue($rejected->rejectedBy->is($admin));
+
+        // the website's page and the PDF: gone
+        $this->getJson($api)->assertNotFound();
+        $this->get($certificate->downloadUrl())->assertNotFound();
+
+        // not sent, not replaced by a new one, not rejected twice
+        $this->post(route('admin.certificates.resend', $certificate->id), ['channel' => 'both'])->assertSessionHasErrors('channel');
+        Queue::assertPushed(SendCertificate::class, 2);   // only the two from issuing
+        $this->assertTrue(app(CertificateService::class)->issueFor($certificate->enrollment)->is($certificate));
+        $this->assertSame(1, Certificate::count());
+        $this->post(route('admin.certificates.reject', $certificate->id), ['reason' => 'again'])->assertSessionHasErrors('reason');
+        $this->assertSame('Issued by mistake.', $certificate->fresh()->reject_reason);
+
+        // a job queued before the rejection sends nothing
+        config(['mail.default' => 'array']);
+        (new SendCertificate($certificate->id, 'email'))->handle(app(CertificateService::class), app(MessageService::class));
+        $this->assertCount(0, app('mailer')->getSymfonyTransport()->messages());
+        $this->assertNull($certificate->fresh()->emailed_at);
+
+        // admin pages say so
+        $this->get(route('admin.certificates.show', $certificate))->assertOk()
+            ->assertSee('Rejected')->assertSee('Issued by mistake.')->assertSee($admin->name)
+            ->assertSee(route('admin.certificates.restore', $certificate->id), false)
+            ->assertDontSee($certificate->downloadUrl(), false)                       // no Download / Public page / Resend
+            ->assertDontSee(route('admin.certificates.resend', $certificate->id), false)
+            ->assertDontSee('Confirm reject');                                          // no Reject (Restore uses the same address)
+        $this->get(route('admin.certificates.index', ['status' => 'rejected']))->assertOk()->assertSee($certificate->certificate_no);
+        $this->get(route('admin.certificates.index', ['status' => 'valid']))->assertOk()->assertDontSee($certificate->certificate_no);
+        $this->get(route('admin.enrollments.show', $certificate->enrollment_id))->assertOk()->assertSee('Issued by mistake.')
+            ->assertDontSee('Restore');   // Restore only on the certificate page, where Reject was
+        $this->get(route('admin.students.show', $this->student))->assertOk()->assertSee('Rejected');
+
+        // restore: the same certificate works again
+        $this->delete(route('admin.certificates.restore', $certificate->id))
+            ->assertSessionHas('success', "Certificate {$certificate->certificate_no} is restored. Its page and PDF open again.");
+        $restored = $certificate->fresh();
+        $this->assertNull($restored->reject_reason);
+        $this->assertNull($restored->rejected_at);
+        $this->assertNull($restored->rejected_by);
+        $this->getJson($api)->assertOk()->assertJsonPath('data.certificate_no', $certificate->certificate_no);
+        $this->get($certificate->downloadUrl())->assertOk();
+        $this->get(route('admin.certificates.index', ['status' => 'valid']))->assertSee($certificate->certificate_no);
     }
 }

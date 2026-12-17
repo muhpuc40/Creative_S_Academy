@@ -85,7 +85,7 @@ class StudentController extends Controller
     public function show(Student $student): View
     {
         $student->load([
-            'enrollments' => fn ($q) => $q->with(['course:id,title', 'batch:id,name', 'certificate:id,enrollment_id,certificate_no'])->latest('enrolled_at'),
+            'enrollments' => fn ($q) => $q->with(['course:id,title', 'batch:id,name', 'certificate:id,enrollment_id,certificate_no,rejected_at'])->latest('enrolled_at'),
             'orders' => fn ($q) => $q->with('voucher:id,code')->latest('id'),
             'payments' => fn ($q) => $q->with(['order:id,order_no', 'verifier:id,name'])->latest('id'),
         ]);
