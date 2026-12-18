@@ -77,7 +77,7 @@ class CertificateService
                 'issued_at' => now(),
             ]);
 
-            $this->notifier->certificateIssued($certificate, $enrollment->course?->slug);
+            $this->notifier->certificateIssued($certificate);
             $this->send($certificate);
 
             return $certificate;

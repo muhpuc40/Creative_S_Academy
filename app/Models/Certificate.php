@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Certificate extends Model
 {
-    use HasMonthlyNumber;   // createNumbered(): CRT-2612-0001, CRT-2612-0002, ...
+    use HasMonthlyNumber;   // createNumbered(): CSA-2612-0001, CSA-2612-0002, ... (NUMBER_PREFIX)
 
     public const NUMBER_COLUMN = 'certificate_no';
     public const NUMBER_PREFIX = 'CSA';

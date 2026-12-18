@@ -91,7 +91,7 @@ class CertificateTest extends TestCase
 
         $certificate = $enrollment->certificate;
         $this->assertNotNull($certificate);
-        $this->assertMatchesRegularExpression('/^CRT-\d{4}-0001$/', $certificate->certificate_no);
+        $this->assertMatchesRegularExpression('/^'.Certificate::NUMBER_PREFIX.'-\d{4}-0001$/', $certificate->certificate_no);
         $this->assertMatchesRegularExpression('/^[a-z0-9]{20}$/', $certificate->token);
         $this->assertSame($this->student->id, $certificate->student_id);
         $this->assertSame($enrollment->course_list_id, $certificate->course_list_id);
@@ -201,7 +201,7 @@ class CertificateTest extends TestCase
         $this->assertCount(1, $bell);
         $this->assertSame('Your certificate is ready', $bell[0]->data['title']);
         $this->assertStringContainsString('Graphic Design', $bell[0]->data['body']);
-        $this->assertSame('/dashboard/courses/graphic-design', $bell[0]->data['url']);
+        $this->assertSame('/dashboard/certificates', $bell[0]->data['url']);
 
         // asking again sends nothing new
         app(CertificateService::class)->issueFor($certificate->enrollment);
@@ -326,7 +326,7 @@ class CertificateTest extends TestCase
             ->assertSee(route('admin.certificates.show', $certificate), false)
             ->assertSee(route('admin.certificates.resend', $certificate->id), false);
 
-        foreach (['CRT-', 'rahim', 'rahim.uddin@example', '0181234'] as $term) {
+        foreach ([Certificate::NUMBER_PREFIX.'-', 'rahim', 'rahim.uddin@example', '0181234'] as $term) {
             $this->get(route('admin.certificates.index', ['q' => $term]))->assertOk()->assertSee($certificate->certificate_no);
         }
         $this->get(route('admin.certificates.index', ['q' => 'nobody']))->assertOk()
@@ -344,7 +344,7 @@ class CertificateTest extends TestCase
             ->assertSee('class="cert"', false)                                       // the certificate itself
             ->assertSee(route('admin.enrollments.show', $certificate->enrollment_id), false)
             ->assertSee(route('admin.certificates.reject', $certificate->id), false);   // Reject, beside Resend
-        $this->get('/certificates/CRT-0000-0000')->assertNotFound();
+        $this->get('/certificates/'.Certificate::NUMBER_PREFIX.'-0000-0000')->assertNotFound();
 
         // the student's page links to it, and so does the enrollment page
         $this->get(route('admin.students.show', $this->student))->assertOk()->assertSee(route('admin.certificates.show', $certificate), false);
@@ -464,5 +464,44 @@ class CertificateTest extends TestCase
         $this->getJson($api)->assertOk()->assertJsonPath('data.certificate_no', $certificate->certificate_no);
         $this->get($certificate->downloadUrl())->assertOk();
         $this->get(route('admin.certificates.index', ['status' => 'valid']))->assertSee($certificate->certificate_no);
+    }
+
+    public function test_the_student_lists_their_own_valid_certificates(): void
+    {
+        Queue::fake();
+        $graphic = $this->certificate();   // Graphic Design
+        $order = $this->order('full-stack-web-development', 'full');
+        $this->pay($order, 1);
+        $this->travel(1)->minutes();
+        $fullStack = $this->finish($this->enrollment($order))->certificate;
+
+        // someone else's certificate never shows
+        $other = Student::create(['name' => 'Other', 'email' => 'other@example.com', 'phone' => '01812345679', 'password' => 'secret123', 'status' => 'active', 'verified_at' => now(), 'verified_channel' => 'email']);
+        $this->student = $other;
+        $theirs = $this->certificate();
+        $rahim = Student::where('email', 'rahim.uddin@example.com')->first();
+
+        $this->app['auth']->forgetGuards();
+        $res = $this->withToken($rahim->createToken('t')->plainTextToken)->getJson('/api/v1/student/certificates')->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.certificate_no', $fullStack->certificate_no)   // newest first
+            ->assertJsonPath('data.0.course', 'Full Stack Web Development')
+            ->assertJsonPath('data.1.certificate_no', $graphic->certificate_no)
+            ->assertJsonPath('data.1.course', 'Graphic Design')
+            ->assertJsonPath('data.1.batch', 'GD-1')
+            ->assertJsonPath('data.1.completed_on', $graphic->data['completed_on'])
+            ->assertJsonPath('data.1.url', $graphic->url());
+        $this->assertSame(['certificate_no', 'course', 'batch', 'completed_on', 'issued_on', 'url', 'html'], array_keys($res->json('data.0')));
+        $this->assertStringContainsString('class="cert"', $res->json('data.0.html'));
+        $this->assertStringNotContainsString($theirs->certificate_no, $res->getContent());
+
+        // a rejected one is left out
+        app(CertificateService::class)->reject($fullStack, Admin::firstOrFail(), 'Mistake.');
+        $this->app['auth']->forgetGuards();
+        $this->withToken($rahim->createToken('t')->plainTextToken)->getJson('/api/v1/student/certificates')
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.certificate_no', $graphic->certificate_no);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken('')->getJson('/api/v1/student/certificates')->assertUnauthorized();
     }
 }

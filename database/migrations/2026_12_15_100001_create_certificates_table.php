@@ -17,7 +17,7 @@ return new class extends Migration
     {
         Schema::create('certificates', function (Blueprint $table) {
             $table->id();
-            $table->string('certificate_no', 30)->unique();           // CRT-2612-0001
+            $table->string('certificate_no', 30)->unique();           // CSA-2612-0001 (Certificate::NUMBER_PREFIX)
             $table->string('token', 40)->unique();                    // random, for the public link: certificate.<domain>/{token}
             $table->foreignId('student_id')->constrained('students')->restrictOnDelete();
             $table->foreignId('enrollment_id')->unique()->constrained('enrolled_user_list')->restrictOnDelete();

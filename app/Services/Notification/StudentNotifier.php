@@ -130,13 +130,12 @@ class StudentNotifier
         $this->send($enrollment->student_id, new StudentAlert('access_ending', 'Course access ends soon', $body, self::MY_COURSES));
     }
 
-    /** A course was completed (and fully paid): its certificate is ready. Opens the course's page. */
-    public function certificateIssued(Certificate $certificate, ?string $courseSlug): void
+    /** A course was completed (and fully paid): its certificate is ready. Opens the Certificates page. */
+    public function certificateIssued(Certificate $certificate): void
     {
         $body = "Congratulations on completing {$certificate->data['course']}! View, download or share your certificate.";
-        $url = $courseSlug ? self::MY_COURSES.'/'.rawurlencode($courseSlug) : self::MY_COURSES;
 
-        $this->send($certificate->student_id, new StudentAlert('certificate_issued', 'Your certificate is ready', $body, $url));
+        $this->send($certificate->student_id, new StudentAlert('certificate_issued', 'Your certificate is ready', $body, '/dashboard/certificates'));
     }
 
     /** An admin replied to the student's support ticket. Opens the ticket. */

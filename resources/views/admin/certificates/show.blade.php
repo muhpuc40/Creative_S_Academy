@@ -50,7 +50,7 @@
                         const fit = () => { scale = $el.clientWidth / $refs.sheet.offsetWidth };
                         fit(); new ResizeObserver(fit).observe($el);
                         document.fonts?.ready.then(fit);
-                    " class="relative w-full overflow-hidden rounded-lg ring-1 ring-slate-200"
+                    " class="relative w-full overflow-hidden rounded-lg"
                     :style="`height: ${$refs.sheet?.offsetHeight * scale}px`">
                     <div x-ref="sheet" class="absolute left-0 top-0 origin-top-left" :style="`transform: scale(${scale})`">
                         @include('certificates._document')

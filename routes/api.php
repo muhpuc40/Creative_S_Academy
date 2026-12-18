@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\LearnController;
 use App\Http\Controllers\Api\LearningController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PushSubscriptionController;
+use App\Http\Controllers\Api\StudentCertificateController;
 use App\Http\Controllers\Api\StudentUploadController;
 use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\SubmissionController;
@@ -117,6 +118,7 @@ Route::prefix('v1/{type}')->where(['type' => 'student'])
             ->middleware('throttle:10,1,payment-submit');
         Route::get('payments', [PaymentController::class, 'index']);
         Route::get('dashboard', [DashboardController::class, 'index']);
+        Route::get('certificates', [StudentCertificateController::class, 'index']);
         Route::get('enrollments', [EnrollmentController::class, 'index']);
         Route::post('enrollments/{enrollmentId}/renew', [EnrollmentController::class, 'renew'])
             ->where('enrollmentId', '[0-9]+')->middleware('throttle:10,1,enrollment-renew');
