@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\LearningController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\StudentUploadController;
+use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
@@ -79,6 +80,16 @@ Route::prefix('v1/{type}')->where(['type' => 'student|instructor|affiliate'])->g
             ->middleware('throttle:30,1,notification-read');
         Route::post('notifications/{id}/read', [NotificationController::class, 'read'])
             ->whereUuid('id')->middleware('throttle:120,1,notification-read');
+
+        // support tickets (their own only)
+        Route::prefix('support')->middleware('throttle:60,1,support')->group(function () {
+            Route::get('tickets', [SupportTicketController::class, 'index']);
+            Route::post('tickets', [SupportTicketController::class, 'store']);   // at most 5 new tickets an hour (in the controller)
+            Route::get('tickets/{ticketNo}', [SupportTicketController::class, 'show'])->where('ticketNo', 'TKT-[0-9]{4}-[0-9]{4,}');
+            Route::post('tickets/{ticketNo}/replies', [SupportTicketController::class, 'reply'])->where('ticketNo', 'TKT-[0-9]{4}-[0-9]{4,}');
+            Route::post('tickets/{ticketNo}/close', [SupportTicketController::class, 'close'])->where('ticketNo', 'TKT-[0-9]{4}-[0-9]{4,}');
+            Route::get('attachments/{attachment}', [SupportTicketController::class, 'attachment'])->whereNumber('attachment');
+        });
     });
 });
 

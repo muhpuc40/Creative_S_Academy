@@ -7,6 +7,7 @@ use App\Enums\ItemType;
 use App\Models\BatchClassSchedule;
 use App\Models\BatchExam;
 use App\Models\Certificate;
+use App\Models\SupportTicket;
 use App\Models\Course;
 use App\Models\CoursePrice;
 use App\Models\Enrollment;
@@ -136,6 +137,13 @@ class StudentNotifier
         $url = $courseSlug ? self::MY_COURSES.'/'.rawurlencode($courseSlug) : self::MY_COURSES;
 
         $this->send($certificate->student_id, new StudentAlert('certificate_issued', 'Your certificate is ready', $body, $url));
+    }
+
+    /** An admin replied to the student's support ticket. Opens the ticket. */
+    public function supportReplied(SupportTicket $ticket): void
+    {
+        $this->send($ticket->user_id, new StudentAlert('support_replied', 'New reply to your support ticket',
+            "{$ticket->ticket_no}: {$ticket->subject}", '/dashboard/support/'.rawurlencode($ticket->ticket_no)));
     }
 
     // ------------------------------------------------------------------ results

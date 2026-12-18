@@ -4,6 +4,7 @@ namespace App\Services\Notification;
 
 use App\Models\Affiliate;
 use App\Models\Instructor;
+use App\Models\SupportTicket;
 use App\Notifications\BellAlert;
 
 /**
@@ -11,7 +12,7 @@ use App\Notifications\BellAlert;
  * in one place - StudentNotifier does the same for students. Each method sends at once (one row).
  * Links are paths in that user's panel.
  *
- *   kinds: welcome, approved, rejected, suspended, reactivated (the panel picks the icon from it)
+ *   kinds: welcome, approved, rejected, suspended, reactivated, support_replied (the panel picks the icon from it)
  */
 class PanelNotifier
 {
@@ -54,6 +55,13 @@ class PanelNotifier
             ? $this->send($user, 'reactivated', 'Your affiliate account is active again',
                 'Your affiliate link tracks referrals again. Keep sharing!', '/')
             : $this->send($user, 'reactivated', 'Your account is active again', 'You can use your instructor panel again.', '/');
+    }
+
+    /** An admin replied to their support ticket. Opens the ticket in their panel. */
+    public function supportReplied(Affiliate|Instructor $user, SupportTicket $ticket): void
+    {
+        $this->send($user, 'support_replied', 'New reply to your support ticket',
+            "{$ticket->ticket_no}: {$ticket->subject}", '/support/'.rawurlencode($ticket->ticket_no));
     }
 
     private function send(Affiliate|Instructor $user, string $kind, string $title, string $body, string $url): void
