@@ -12,9 +12,6 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('affiliate_id')->constrained('affiliates')->restrictOnDelete();
             $table->decimal('amount', 12, 2);
-            $table->string('method', 20);                                  // mfs | bank | cash  (copied from the profile)
-            $table->string('provider', 60)->nullable();
-            $table->string('account', 60)->nullable();                     // copy of the account used
             $table->string('status', 20)->default('requested');            // requested | approved | paid | rejected
             $table->timestamp('requested_at')->useCurrent();
             $table->foreignId('approved_by')->nullable()->constrained('admins')->nullOnDelete();

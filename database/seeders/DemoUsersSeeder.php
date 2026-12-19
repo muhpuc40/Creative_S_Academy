@@ -6,10 +6,12 @@ use App\Models\Admin;
 use App\Models\Affiliate;
 use App\Models\AffiliateProfile;
 use App\Models\Instructor;
+use App\Models\InstructorProfile;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 
 class DemoUsersSeeder extends Seeder
@@ -64,13 +66,34 @@ class DemoUsersSeeder extends Seeder
             ];
             foreach ($instructors as $i => [$name, $designation, $bio]) {
                 $n = $i + 1;
-                Instructor::firstOrCreate(['email' => "instructor{$n}@csa.com"], $verified + [
+                $instructor = Instructor::firstOrCreate(['email' => "instructor{$n}@csa.com"], $verified + [
                     'name' => $name,
                     'phone' => '017000001' . sprintf('%02d', $n),
                     'designation' => $designation,
                     'bio' => $bio,
                     'status' => 'active',
                 ]);
+
+                // instructor1 has filled in Complete profile; the rest haven't yet
+                if ($n === 1) {
+                    InstructorProfile::firstOrCreate(['instructor_id' => $instructor->id], [
+                        'address' => 'Flat 3B, GEC Circle',
+                        'district' => 'Chattogram',
+                        'company' => 'Creative Studio Ltd.',
+                        'skills' => 'Adobe Illustrator, Photoshop, Figma, brand identity',
+                        'experience_years' => 6,
+                        'social_url' => 'https://www.linkedin.com/in/demo-instructor',
+                        'portfolio_url' => 'https://www.behance.net/demo-instructor',
+                        'teach_subjects' => 'Graphic design, UI/UX design',
+                        'id_type' => 'nid',
+                        'id_number' => '19880000000001',
+                        'id_documents' => $this->demoIdDocument('instructor'),
+                        'payout_method' => 'mfs',
+                        'payout_provider' => 'Nagad',
+                        'payout_account' => $instructor->phone,
+                        'payout_account_name' => $name,
+                    ]);
+                }
             }
 
             $names = [
@@ -147,12 +170,33 @@ class DemoUsersSeeder extends Seeder
                     'status' => $program,
                     'approved_by' => $decided ? $superAdmin->id : null,
                     'approved_at' => $decided ? now() : null,
-                    'payout_method' => $program === 'approved' ? 'mfs' : null,
-                    'payout_provider' => $program === 'approved' ? 'bkash' : null,
-                    'payout_account' => $program === 'approved' ? $affiliate->phone : null,
-                    'payout_account_name' => $program === 'approved' ? $name : null,
                 ]);
+
+                // affiliate1 (bKash) and affiliate2 (bank) have filled in Complete profile; the rest haven't yet
+                if ($n <= 2) {
+                    $affiliate->profile->update([
+                        'address' => 'House 12, Road 5, Dhanmondi',
+                        'district' => 'Dhaka',
+                        'work_plan' => 'I run a Facebook page and a YouTube channel about careers and skills. I will share course reviews and my referral link with my followers.',
+                        'promo_links' => ['https://www.facebook.com/'.strtolower(strtok($name, ' ')).'.demo', 'https://www.youtube.com/@'.strtolower(strtok($name, ' ')).'demo'],
+                        'id_type' => 'nid',
+                        'id_number' => '19900000000000'.$n,
+                        'id_documents' => $this->demoIdDocument('affiliate'),
+                        'payout_account_name' => $name,
+                    ] + ($n === 1
+                        ? ['payout_method' => 'mfs', 'payout_provider' => 'bKash', 'payout_account' => $affiliate->phone]
+                        : ['payout_method' => 'bank', 'payout_provider' => 'Dutch-Bangla Bank', 'payout_branch' => 'Dhanmondi', 'payout_account' => '1234567890'.$n]));
+                }
             }
         });
+    }
+
+    /** A tiny placeholder image saved as the demo accounts' ID scan (private disk), so their profile counts as complete. */
+    private function demoIdDocument(string $userType): string
+    {
+        $path = "id-documents/{$userType}/demo-id.png";
+        Storage::disk('local')->put($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+
+        return $path;
     }
 }
