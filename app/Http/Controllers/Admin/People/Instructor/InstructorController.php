@@ -11,9 +11,11 @@ use App\Services\Notification\PanelNotifier;
 use App\Services\Notification\WelcomeService;
 use App\Services\People\AccountActions;
 use App\Support\Media;
+use App\Support\PrivateFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * People > Instructors: a sign-up waits here (pending) until an admin approves or rejects it; an approved
@@ -33,7 +35,7 @@ class InstructorController extends Controller
         $filter = in_array($request->input('status'), self::FILTERS, true) ? $request->input('status') : null;
 
         $instructors = Instructor::query()
-            ->with('approvedBy:id,name')
+            ->with(['approvedBy:id,name', 'profile'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.trim((string) $request->input('q')).'%';
                 $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term));
@@ -51,6 +53,18 @@ class InstructorController extends Controller
             'filter' => $filter,
             'pendingCount' => Instructor::where('approval_status', ApprovalStatus::Pending)->count(),
         ]);
+    }
+
+    /** GET /people/instructors/{instructor} - the Complete profile details (personal, professional, payment, identity). */
+    public function show(Instructor $instructor): View
+    {
+        return view('admin.people.instructors.show', ['instructor' => $instructor->load('profile')]);
+    }
+
+    /** GET /people/instructors/{instructor}/id-document */
+    public function document(Instructor $instructor): BinaryFileResponse
+    {
+        return PrivateFile::response($instructor->profile?->id_documents, 'id-document-'.$instructor->name);
     }
 
     /** GET /people/instructors/create */

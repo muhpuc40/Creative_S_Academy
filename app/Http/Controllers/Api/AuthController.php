@@ -365,6 +365,11 @@ class AuthController extends Controller
             ];
         }
 
+        // affiliate + instructor panels: show "Complete your profile" until Settings > Complete profile is filled in
+        if ($user instanceof Instructor || $user instanceof Affiliate) {
+            $data['profile_complete'] = $user->isProfileComplete();
+        }
+
         // the affiliate panel: program status (pending | approved | rejected | suspended) and ref code
         if ($user instanceof Affiliate) {
             $profile = $user->profile;

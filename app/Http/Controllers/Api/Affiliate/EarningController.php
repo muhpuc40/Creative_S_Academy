@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\Affiliate;
 
 use App\Enums\AmountType;
 use App\Enums\CommissionStatus;
-use App\Enums\ConversionStatus;
 use App\Enums\InstallmentStatus;
 use App\Http\Controllers\Api\Affiliate\Concerns\ListsOwnData;
 use App\Http\Controllers\Controller;
@@ -127,19 +126,10 @@ class EarningController extends Controller
         ];
     }
 
-    /** What the affiliate sees, worked out from the stored status and dates. */
+    /** What the affiliate sees (AffiliateCommission::displayStatus, shared with the admin's Earnings tab). */
     private function status(AffiliateCommission $commission): string
     {
-        if ($commission->status === CommissionStatus::Reversed || $commission->conversion?->status === ConversionStatus::Reversed) {
-            return 'reversed';
-        }
-
-        return match ($commission->status) {
-            CommissionStatus::Pending => 'waiting',
-            CommissionStatus::Available => $commission->available_at?->isFuture() ? 'on_hold' : 'ready',
-            CommissionStatus::Requested => 'requested',
-            CommissionStatus::Paid => 'paid',
-        };
+        return $commission->displayStatus();
     }
 
     /** The same rule as status(), as a query. */
