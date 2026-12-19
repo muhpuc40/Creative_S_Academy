@@ -5,6 +5,7 @@ namespace Tests\Feature\Affiliate;
 use App\Enums\AffiliateStatus;
 use App\Enums\AttributionStatus;
 use App\Enums\CommissionStatus;
+use App\Enums\UserStatus;
 use App\Models\Admin;
 use App\Models\Affiliate;
 use App\Models\AffiliateAttribution;
@@ -121,7 +122,7 @@ class EarningTest extends TestCase
 
         // paid out
         $commission = AffiliateCommission::findOrFail($id);
-        $payout = AffiliatePayout::create(['affiliate_id' => $this->affiliate->id, 'amount' => $commission->amount, 'method' => 'mfs', 'status' => 'paid', 'requested_at' => now()->subDay(), 'paid_at' => now(), 'trx_id' => 'PAYOUT77']);
+        $payout = AffiliatePayout::create(['affiliate_id' => $this->affiliate->id, 'amount' => $commission->amount, 'status' => 'paid', 'requested_at' => now()->subDay(), 'paid_at' => now(), 'trx_id' => 'PAYOUT77']);
         $commission->update(['status' => CommissionStatus::Paid, 'affiliate_payout_id' => $payout->id, 'paid_at' => now()]);
         $this->getJson('/api/v1/affiliate/earnings?period=all')->assertJsonPath('data.0.status', 'paid')->assertJsonPath('summary.paid', $earn);
         $this->getJson("/api/v1/affiliate/earnings/{$id}")
@@ -135,5 +136,44 @@ class EarningTest extends TestCase
         $this->withToken($other->createToken('t')->plainTextToken)->getJson("/api/v1/affiliate/earnings/{$id}")->assertNotFound();
         $this->getJson('/api/v1/affiliate/earnings?period=all')->assertJsonPath('meta.total', 0);
         $this->getJson('/api/v1/affiliate/earnings?status=nope')->assertUnprocessable();
+    }
+
+    public function test_the_admin_affiliate_page_shows_referrals_earnings_and_actions(): void
+    {
+        $course = Course::where('slug', 'full-stack-web-development')->firstOrFail();
+        $order = app(CheckoutService::class)->checkout($this->student, null, [['course_id' => $course->id, 'batch_id' => Batch::where('course_list_id', $course->id)->value('id'), 'payment_plan' => 'installment']], null);
+        $this->pay($order, [$order->items->first()->installments->sortBy('sequence')->first()->id], 'TRX1');
+        AffiliateClick::create(['affiliate_id' => $this->affiliate->id, 'visitor_token' => 'v2', 'landing_path' => '/courses']);   // a visit, no sign-up
+        $commission = AffiliateCommission::where('affiliate_id', $this->affiliate->id)->firstOrFail();
+
+        $this->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class, \App\Http\Middleware\EnsureAdminIsActive::class]);
+        $this->actingAs(Admin::firstOrFail(), 'web');
+
+        $page = $this->get(route('admin.affiliates.show', $this->affiliate))->assertOk();
+        // tabs (with counts) and the shared header badges
+        $page->assertSeeInOrder(['Profile', 'Referrals', '1', 'Earnings', '1', 'Action'])->assertDontSee('Ref code: RAHIMX1')->assertSeeInOrder(['Mobile', 'Ref code', 'RAHIMX1', 'Present address'])->assertSee('Incomplete profile');
+        // Referrals: 2 clicks from 2 visitors, 1 sign-up who bought; the student links to their page
+        $page->assertSeeInOrder(['Link clicks', '2', 'Visitors', '2', 'Sign-ups', '1', 'Bought', '1', 'Conversion', '50%'])
+            ->assertSee('Nusrat Jahan')->assertSee(route('admin.students.show', $this->student));
+        // every click is listed: the one that led to the sign-up, and the visit to /courses
+        $page->assertSee('All link clicks')->assertSee('Visit only')->assertSee('/courses')->assertSee('Signed up');
+        // Earnings: the commission, waiting for the rest of the installments
+        $page->assertSee($order->order_no)->assertSee('Full Stack Web Development')->assertSee('Waiting for full payment')
+            ->assertSee('Tk '.number_format((float) $commission->amount))->assertSee('10%');
+        // Action: program and account
+        $page->assertSee('Suspend program')->assertSee('Reset password')->assertSee(route('admin.affiliates.account.suspend', $this->affiliate));
+
+        // account suspend / reactivate is the LOGIN, separate from the program status
+        $this->affiliate->createToken('t');
+        $this->patch(route('admin.affiliates.account.suspend', $this->affiliate))->assertRedirect()->assertSessionHas('success');
+        $this->assertSame(UserStatus::Suspended, $this->affiliate->fresh()->status);
+        $this->assertSame(0, $this->affiliate->tokens()->count());
+        $this->assertSame(AffiliateStatus::Approved, $this->affiliate->profile->fresh()->status);
+        $this->patch(route('admin.affiliates.account.reactivate', $this->affiliate))->assertRedirect();
+        $this->assertSame(UserStatus::Active, $this->affiliate->fresh()->status);
+
+        $this->put(route('admin.affiliates.account.password', $this->affiliate), ['password' => 'NewPass123'])->assertSessionHas('success');
+        $this->assertTrue(Hash::check('NewPass123', $this->affiliate->fresh()->password));
+        $this->post(route('admin.affiliates.account.force-logout', $this->affiliate))->assertSessionHas('success');
     }
 }
