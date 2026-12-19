@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\ComboController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\PopupController;
+use App\Http\Controllers\Api\ProfileDetailsController;
 use App\Http\Middleware\EnsureUserType;
 use App\Http\Middleware\LockApiLoginChallenge;
 use App\Http\Middleware\TrackDeviceActivity;
@@ -93,6 +94,15 @@ Route::prefix('v1/{type}')->where(['type' => 'student|instructor|affiliate'])->g
         });
     });
 });
+
+// affiliate + instructor panels: Settings > Complete profile (their own details)
+Route::prefix('v1/{type}')->where(['type' => 'affiliate|instructor'])
+    ->middleware(['auth:sanctum', EnsureUserType::class, TrackDeviceActivity::class])
+    ->group(function () {
+        Route::get('details', [ProfileDetailsController::class, 'show'])->middleware('throttle:60,1,details');
+        Route::post('details', [ProfileDetailsController::class, 'update'])->middleware('throttle:20,1,details-save');
+        Route::get('details/document', [ProfileDetailsController::class, 'document'])->middleware('throttle:30,1,details-document');
+    });
 
 // affiliate panel
 Route::prefix('v1/{type}')->where(['type' => 'affiliate'])
