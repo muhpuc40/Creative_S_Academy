@@ -3,18 +3,25 @@
 namespace App\Http\Controllers\Admin\People\Affiliate;
 
 use App\Enums\AffiliateStatus;
+use App\Enums\AttributionStatus;
+use App\Enums\CommissionStatus;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\People\AffiliateRequest;
 use App\Models\Affiliate;
+use App\Models\AffiliateAttribution;
+use App\Models\AffiliateClick;
+use App\Models\AffiliateCommission;
 use App\Models\AffiliateProfile;
 use App\Services\Notification\PanelNotifier;
 use App\Services\Notification\WelcomeService;
 use App\Support\Media;
+use App\Support\PrivateFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * People > Affiliates: the list, add one (approved at once); approve / reject a sign-up, suspend / reactivate.
@@ -47,6 +54,59 @@ class AffiliateController extends Controller
             'profiles' => $profiles,
             'filter' => $filter,
         ]);
+    }
+
+    /**
+     * GET /people/affiliates/{affiliate} - their page, in tabs:
+     *   Profile    the Complete profile details (personal, work plan, payment, identity)
+     *   Referrals  clicks / sign-ups numbers, the students they referred, and every link click
+     *   Earnings   commission totals and the commissions (same statuses as the affiliate panel)
+     *   Action     program status, and the login account (suspend, sign out, password)
+     */
+    public function show(Affiliate $affiliate): View
+    {
+        $affiliate->load('profile');
+
+        $clicks = AffiliateClick::where('affiliate_id', $affiliate->id);
+        $signups = AffiliateAttribution::where('affiliate_id', $affiliate->id);
+        $visitors = (clone $clicks)->distinct()->count('visitor_token');
+        $signupCount = (clone $signups)->count();
+
+        $commissions = AffiliateCommission::where('affiliate_id', $affiliate->id);
+        $totals = (clone $commissions)->with('conversion:id,status')->get(['id', 'affiliate_conversion_id', 'status', 'amount', 'available_at'])
+            ->groupBy(fn (AffiliateCommission $c) => $c->displayStatus())
+            ->map(fn ($group) => (float) $group->sum('amount'));
+
+        return view('admin.people.affiliates.show', [
+            'affiliate' => $affiliate,
+            'referrals' => [
+                'clicks' => (clone $clicks)->count(),
+                'visitors' => $visitors,
+                'signups' => $signupCount,
+                'bought' => (clone $signups)->where('status', AttributionStatus::Converted)->count(),
+                'conversion' => $visitors > 0 ? round($signupCount / $visitors * 100, 1) : 0, // sign-ups per 100 visitors
+            ],
+            'signups' => $signups->with(['student:id,public_id,name,email', 'click.course:id,title'])
+                ->latest()->latest('id')->paginate(15, ['*'], 'signups_page')->fragment('referrals'),
+            'clickList' => $clicks->with(['course:id,title', 'attribution.student:id,public_id,name'])
+                ->latest()->latest('id')->paginate(20, ['*'], 'clicks_page')->fragment('referrals'),
+            'earnings' => [
+                'sales' => (clone $commissions)->where('status', '!=', CommissionStatus::Reversed)->count(),
+                'total' => $totals->except('reversed')->sum(),
+                'waiting' => ($totals['waiting'] ?? 0) + ($totals['on_hold'] ?? 0),
+                'ready' => $totals['ready'] ?? 0,
+                'paid' => $totals['paid'] ?? 0,
+            ],
+            'commissions' => $commissions->with(['conversion.student:id,public_id,name,email', 'conversion.order:id,order_no', 'conversion.orderItem.course:id,title'])
+                ->latest()->latest('id')->paginate(15, ['*'], 'earnings_page')->fragment('earnings'),
+            'devices' => $affiliate->devices()->active()->count(),
+        ]);
+    }
+
+    /** GET /people/affiliates/{affiliate}/id-document */
+    public function document(Affiliate $affiliate): BinaryFileResponse
+    {
+        return PrivateFile::response($affiliate->profile?->id_documents, 'id-document-'.$affiliate->name);
     }
 
     /** GET /people/affiliates/create */
