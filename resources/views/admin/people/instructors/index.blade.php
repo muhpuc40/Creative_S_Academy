@@ -46,11 +46,16 @@
                     @endphp
                     <tr>
                         <td>
-                            <p class="font-medium text-slate-900">{{ $instructor->name }}</p>
+                            <a href="{{ route('admin.instructors.show', $instructor) }}" class="font-medium text-slate-900 hover:text-indigo-600">{{ $instructor->name }}</a>
                             <p class="text-xs text-slate-500">{{ $instructor->email }}</p>
                         </td>
                         <td class="text-slate-500">{{ $instructor->phone ?? '—' }}</td>
-                        <td><x-admin.badge :color="$color">{{ ucfirst($state) }}</x-admin.badge></td>
+                        <td>
+                            <x-admin.badge :color="$color">{{ ucfirst($state) }}</x-admin.badge>
+                            @unless ($instructor->isProfileComplete())
+                                <div class="mt-1"><x-admin.badge color="amber">Incomplete profile</x-admin.badge></div>
+                            @endunless
+                        </td>
                         <td class="text-slate-500">{{ $instructor->created_at->format('d M Y') }}</td>
                         <td class="text-slate-500">
                             @if ($instructor->approved_at)
@@ -63,6 +68,10 @@
                             @endif
                         </td>
                         <td class="whitespace-nowrap text-right">
+                            <a href="{{ route('admin.instructors.show', $instructor) }}" class="inline-block rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                               title="View details" aria-label="View details">
+                                <x-admin.icon name="eye" class="size-4" />
+                            </a>
                             @if ($state === 'pending')
                                 <form method="POST" action="{{ route('admin.instructors.approve', $instructor) }}" class="inline"
                                       onsubmit="return confirm('Approve this instructor? They get a welcome email.')">
@@ -102,8 +111,6 @@
                                         <x-admin.icon name="check-circle" class="size-4" />
                                     </button>
                                 </form>
-                            @else
-                                <span class="text-xs text-slate-400">&mdash;</span>
                             @endif
                         </td>
                     </tr>

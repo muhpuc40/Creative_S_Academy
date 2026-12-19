@@ -44,11 +44,16 @@
                     @endphp
                     <tr>
                         <td>
-                            <p class="font-medium text-slate-900">{{ $profile->affiliate->name }}</p>
+                            <a href="{{ route('admin.affiliates.show', $profile->affiliate) }}" class="font-medium text-slate-900 hover:text-indigo-600">{{ $profile->affiliate->name }}</a>
                             <p class="text-xs text-slate-500">{{ $profile->affiliate->email }}</p>
                         </td>
                         <td class="font-mono text-xs font-medium text-slate-900">{{ $profile->ref_code }}</td>
-                        <td><x-admin.badge :color="$color">{{ ucfirst($profile->status->value) }}</x-admin.badge></td>
+                        <td>
+                            <x-admin.badge :color="$color">{{ ucfirst($profile->status->value) }}</x-admin.badge>
+                            @unless ($profile->isComplete())
+                                <div class="mt-1"><x-admin.badge color="amber">Incomplete profile</x-admin.badge></div>
+                            @endunless
+                        </td>
                         <td class="text-slate-500">{{ $profile->created_at->format('d M Y') }}</td>
                         <td class="text-slate-500">
                             @if ($profile->approved_at)
@@ -100,8 +105,6 @@
                                         <x-admin.icon name="check-circle" class="size-4" />
                                     </button>
                                 </form>
-                            @else
-                                <span class="text-xs text-slate-400">&mdash;</span>
                             @endif
                         </td>
                     </tr>

@@ -2,7 +2,10 @@
     The Action tab, the same for every kind of account.
     @include('admin.people.partials.actions', ['user' => $student, 'routes' => 'admin.students', 'devices' => $devices])
     $routes: route name prefix with .suspend .reactivate .logout .force-logout .password
+    besidePassword (optional): a view with one more card, shown in the last row beside Reset password
+    (e.g. the affiliate's program card); without it Reset password takes the whole row.
 --}}
+@php($beside = $besidePassword ?? null)
 <div class="grid gap-6 lg:grid-cols-2">
     <x-admin.card title="Account status">
         @if ($user->isActive())
@@ -40,8 +43,12 @@
         </div>
     </x-admin.card>
 
-    <x-admin.card title="Reset password" class="lg:col-span-2">
-        <form method="POST" action="{{ route($routes.'.password', $user) }}" class="grid max-w-3xl gap-4 sm:grid-cols-[1fr_1fr_auto]"
+    @if ($beside)
+        @include($beside)
+    @endif
+
+    <x-admin.card title="Reset password" :class="$beside ? '' : 'lg:col-span-2'">
+        <form method="POST" action="{{ route($routes.'.password', $user) }}" class="grid max-w-xl gap-4 sm:grid-cols-[1fr_auto]"
             onsubmit="return confirm('Change the password of {{ addslashes($user->name) }}? They will be signed out everywhere.')">
             @csrf @method('PUT')
             <div>
@@ -51,15 +58,10 @@
                 @error('password', 'password') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="password_confirmation" class="mb-1.5 block text-sm font-medium text-slate-700">Repeat it</label>
-                <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required
-                    class="block w-full rounded-lg border-0 px-3 py-2 text-sm text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-600">
-            </div>
-            <div>
                 <span class="mb-1.5 hidden text-sm sm:block">&nbsp;</span>
                 <x-admin.button type="submit"><x-admin.icon name="shield" class="size-4" /> Change password</x-admin.button>
             </div>
-            <p class="text-xs text-slate-500 sm:col-span-3">At least 8 characters, with letters and numbers. They are signed out everywhere.</p>
+            <p class="text-xs text-slate-500 sm:col-span-2">At least 8 characters, with letters and numbers. They are signed out everywhere.</p>
         </form>
     </x-admin.card>
 </div>

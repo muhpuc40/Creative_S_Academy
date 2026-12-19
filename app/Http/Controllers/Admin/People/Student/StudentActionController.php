@@ -50,7 +50,7 @@ class StudentActionController extends Controller
     public function password(Request $request, Student $student): RedirectResponse
     {
         $data = $request->validateWithBag('password', [
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['required', Password::min(8)->letters()->numbers()],
         ]);
 
         $this->actions->resetPassword($student, $data['password']);
