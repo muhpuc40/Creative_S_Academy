@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AffiliateStatus;
+use App\Models\Concerns\HasProfileDetails;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,9 +11,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * The affiliate PROGRAM data of one affiliate account: created when the affiliate signs up (pending, until an
  * admin decides) or when an admin adds them (approved at once). People > Affiliates manages it.
+ * Also holds the Complete profile details (address, work plan, promo links, identity, payment receiving) the
+ * affiliate fills in from their panel; login data stays on Affiliate.
  */
 class AffiliateProfile extends Model
 {
+    use HasProfileDetails;
+
+    /** The Complete profile form must fill all of these (payout_branch only for a bank payout). */
+    public const REQUIRED_DETAILS = [
+        'address', 'district', 'work_plan', 'promo_links', 'id_type', 'id_number',
+        'payout_method', 'payout_provider', 'payout_account', 'payout_account_name',
+    ];
+
     protected $table = 'affiliate_profiles';
     protected $guarded = ['id'];
 
@@ -22,6 +33,7 @@ class AffiliateProfile extends Model
             'status' => AffiliateStatus::class,
             'ref_code_changed_at' => 'datetime',
             'approved_at' => 'datetime',
+            'promo_links' => 'array',
         ];
     }
 

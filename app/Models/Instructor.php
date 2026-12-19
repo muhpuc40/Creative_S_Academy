@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Models\Concerns\HasAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -49,5 +50,17 @@ class Instructor extends Authenticatable
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(Admin::class, 'approved_by');
+    }
+
+    /** The Complete profile details (address, professional info, identity, payment). None until they first save it. */
+    public function profile(): HasOne
+    {
+        return $this->hasOne(InstructorProfile::class);
+    }
+
+    /** Whether Settings > Complete profile is filled in (designation lives here, the rest on InstructorProfile). */
+    public function isProfileComplete(): bool
+    {
+        return filled($this->designation) && (bool) $this->profile?->isComplete();
     }
 }

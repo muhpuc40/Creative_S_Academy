@@ -12,7 +12,8 @@ use Illuminate\Notifications\Notifiable;
 /**
  * Affiliate login account. Same shape and auth procedure as Student/Instructor/Admin
  * (register -> OTP -> login, device limits, Sanctum tokens via HasAccount).
- * The affiliate PROGRAM data (ref code, approval, payout info) lives on AffiliateProfile.
+ * Only login data lives here; the affiliate PROGRAM data (ref code, approval) and the Complete profile details
+ * (address, work plan, promo links, identity, payment receiving) live on AffiliateProfile.
  */
 class Affiliate extends Authenticatable
 {
@@ -37,5 +38,11 @@ class Affiliate extends Authenticatable
     public function profile(): HasOne
     {
         return $this->hasOne(AffiliateProfile::class);
+    }
+
+    /** Whether Settings > Complete profile is filled in (the panel shows a banner until it is). */
+    public function isProfileComplete(): bool
+    {
+        return (bool) $this->profile?->isComplete();
     }
 }

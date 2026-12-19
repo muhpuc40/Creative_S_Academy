@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AmountType;
 use App\Enums\CommissionStatus;
+use App\Enums\ConversionStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -44,5 +45,30 @@ class AffiliateCommission extends Model
     public function payout(): BelongsTo
     {
         return $this->belongsTo(AffiliatePayout::class, 'affiliate_payout_id');
+    }
+
+    /** How the status reads to people (affiliate panel and admin), worked out from the stored status and dates. */
+    public const DISPLAY_STATUSES = [
+        'waiting' => 'Waiting for full payment',
+        'on_hold' => 'On hold',
+        'ready' => 'Ready to pay',
+        'requested' => 'Payout requested',
+        'paid' => 'Paid',
+        'reversed' => 'Reversed',
+    ];
+
+    /** waiting | on_hold | ready | requested | paid | reversed (keys of DISPLAY_STATUSES). Needs the conversion loaded. */
+    public function displayStatus(): string
+    {
+        if ($this->status === CommissionStatus::Reversed || $this->conversion?->status === ConversionStatus::Reversed) {
+            return 'reversed';
+        }
+
+        return match ($this->status) {
+            CommissionStatus::Pending => 'waiting',
+            CommissionStatus::Available => $this->available_at?->isFuture() ? 'on_hold' : 'ready',
+            CommissionStatus::Requested => 'requested',
+            CommissionStatus::Paid => 'paid',
+        };
     }
 }
