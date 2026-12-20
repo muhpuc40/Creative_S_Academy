@@ -7,7 +7,6 @@ use App\Models\Certificate;
 use App\Services\Certificate\CertificateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
-use Illuminate\Support\Carbon;
 
 /**
  * A certificate for the website's public page (/certificate/{token}) and its PDF. No login: the
