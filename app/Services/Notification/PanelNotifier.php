@@ -3,7 +3,11 @@
 namespace App\Services\Notification;
 
 use App\Models\Affiliate;
+use App\Models\AffiliatePayout;
+use App\Models\Batch;
 use App\Models\Instructor;
+use App\Models\InstructorEarning;
+use App\Models\InstructorPayout;
 use App\Models\SupportTicket;
 use App\Notifications\BellAlert;
 
@@ -62,6 +66,27 @@ class PanelNotifier
     {
         $this->send($user, 'support_replied', 'New reply to your support ticket',
             "{$ticket->ticket_no}: {$ticket->subject}", '/support/'.rawurlencode($ticket->ticket_no));
+    }
+
+    /** An admin shared a batch's Instructor fund: this part is theirs now. Opens their payouts page. */
+    public function earningAdded(Instructor $instructor, InstructorEarning $earning, Batch $batch): void
+    {
+        $this->send($instructor, 'earning_added', 'You received ৳'.number_format((float) $earning->amount, 2),
+            "Your share from {$batch->name} ({$batch->code}) is in your balance.", '/payouts');
+    }
+
+    /** An admin paid their payout request. Opens their payouts page. */
+    public function payoutPaid(Affiliate|Instructor $user, AffiliatePayout|InstructorPayout $payout): void
+    {
+        $this->send($user, 'payout_paid', 'Your payout was sent',
+            '৳'.number_format((float) $payout->amount, 2).' was sent to you. Reference: '.$payout->trx_id.'.', '/payouts');
+    }
+
+    /** An admin rejected their payout request: the money is ready to ask for again. */
+    public function payoutRejected(Affiliate|Instructor $user, AffiliatePayout|InstructorPayout $payout): void
+    {
+        $this->send($user, 'payout_rejected', 'Your payout request was not approved',
+            $payout->reject_reason.' The money is in your balance again.', '/payouts');
     }
 
     private function send(Affiliate|Instructor $user, string $kind, string $title, string $body, string $url): void

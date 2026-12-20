@@ -15,6 +15,7 @@ use App\Models\Student;
 use App\Services\Enrollment\EnrollmentService;
 use App\Services\Invoice\InvoiceService;
 use App\Services\Notification\StudentNotifier;
+use App\Services\Payout\PaymentShareService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,6 +34,7 @@ class PaymentService
         private readonly EnrollmentService $enrollment,
         private readonly StudentNotifier $notifier,
         private readonly InvoiceService $invoices,
+        private readonly PaymentShareService $shares,
     ) {
     }
 
@@ -166,8 +168,9 @@ class PaymentService
 
     /**
      * Admin verifies a payment: the dues it covers become paid, the order's totals/status
-     * recalculate, and each affected course's enrollment/affiliate state is synced - see
-     * syncItemState(). One payment can touch several order_items (several courses) at once.
+     * recalculate, each affected course's enrollment state is synced - see syncItemState() - and
+     * each paid due's shares are made: the affiliate's commission and the batch's Instructor fund
+     * (PaymentShareService). One payment can touch several order_items (several courses) at once.
      */
     public function verify(Admin $admin, Payment $payment): Payment
     {
@@ -215,6 +218,12 @@ class PaymentService
                 } elseif ($changed === EnrollmentService::RENEWED && ($enrollment = Enrollment::find($item->renews_enrollment_id))) {
                     $renewed[] = $enrollment;
                 }
+            }
+
+            // the affiliate's and the instructors' share of each course's part of this payment
+            // (after syncItemState, which makes the affiliate's conversion at the first payment)
+            foreach ($installments as $installment) {
+                $this->shares->record($installment->fresh('item'), $payment);
             }
 
             $this->invoices->forPayment($payment);

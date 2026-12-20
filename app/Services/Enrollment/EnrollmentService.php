@@ -2,19 +2,15 @@
 
 namespace App\Services\Enrollment;
 
-use App\Enums\AmountType;
 use App\Enums\AttributionStatus;
-use App\Enums\CommissionStatus;
 use App\Enums\ConversionStatus;
 use App\Enums\InstallmentStatus;
 use App\Models\AffiliateAttribution;
-use App\Models\AffiliateCommission;
 use App\Models\AffiliateConversion;
 use App\Models\Enrollment;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemInstallment;
-use App\Models\PayoutSetting;
 use App\Services\Certificate\CertificateService;
 use Carbon\CarbonInterface;
 
@@ -39,15 +35,10 @@ class EnrollmentService
      *   - As soon as this item has at least one paid installment, it's enrolled (one row in
      *     enrolled_user_list, per order_item - module access then follows purely from
      *     OrderItem::canAccessModule(), which looks at THIS item's own installments).
-     *   - The FIRST time it gets enrolled, an affiliate_conversions row (+ a "pending" commission)
-     *     is made, if this order carries an attribution - "made when the enrollment is created",
-     *     per that table's own comment.
-     *   - Once every installment for this item is paid, its commission (if any) is released from
-     *     "pending" to "available" - see available_at's own comment on why this isn't the same
-     *     moment as enrollment for an installment-plan course. For an item that's born fully paid
-     *     in one shot (full payment plan, or a 100%-discounted order), both conditions are true
-     *     on the very first call, so enrollment and commission release happen together - same as
-     *     a single-installment course verified in one payment.
+     *   - The FIRST time it gets enrolled, an affiliate_conversions row (the sale) is made, if this
+     *     order carries an attribution. The commission itself is earned per verified payment, by
+     *     PaymentShareService (with the batch's Instructor fund), not here.
+     *   - Once every installment is paid, a course the student already completed gets its certificate.
      *
      * Returns what changed for the student, for the caller's notification: ENROLLED, RENEWED or null.
      */
@@ -82,8 +73,6 @@ class EnrollmentService
         }
 
         if ($allPaid) {
-            $this->releaseCommission($item);
-
             // the last due of a course the student already completed: issue its certificate now
             if ($enrollment = Enrollment::where('order_item_id', $item->id)->first()) {
                 $this->certificates->issueFor($enrollment);
@@ -139,7 +128,7 @@ class EnrollmentService
         return $from->copy()->addDays($days);
     }
 
-    /** One row per order_item, made once, the moment it's first enrolled. */
+    /** The sale: one row per order_item, made once, the moment it's first enrolled. */
     private function createAffiliateConversion(OrderItem $item, Order $order): void
     {
         if (!$order->affiliate_attribution_id) {
@@ -148,14 +137,12 @@ class EnrollmentService
 
         $attribution = AffiliateAttribution::with('affiliate.profile')->find($order->affiliate_attribution_id);
 
-        // Suspended (or no longer approved) since the order was placed: no new commission.
+        // Suspended (or no longer approved) since the order was placed: no sale for them.
         if (!$attribution || !$attribution->affiliate?->isActive() || !$attribution->affiliate->profile?->isApproved()) {
             return;
         }
 
-        $settings = PayoutSetting::forAffiliates();
-
-        $conversion = AffiliateConversion::create([
+        AffiliateConversion::create([
             'affiliate_id' => $attribution->affiliate_id,
             'affiliate_attribution_id' => $attribution->id,
             'order_list_id' => $order->id,
@@ -166,45 +153,8 @@ class EnrollmentService
             'converted_at' => now(),
         ]);
 
-        // the affiliate's share of the price the student pays (Payout > Settings); the rate is copied
-        $commissionAmount = round((float) $item->net_price * (float) $settings->commission_percent / 100, 2);
-
-        AffiliateCommission::create([
-            'affiliate_id' => $attribution->affiliate_id,
-            'affiliate_conversion_id' => $conversion->id,
-            'rate_type' => AmountType::Percent,
-            'rate_value' => $settings->commission_percent,
-            'base_amount' => $item->net_price,
-            'amount' => $commissionAmount,
-            'status' => CommissionStatus::Pending,
-        ]);
-
         if ($attribution->status !== AttributionStatus::Converted) {
             $attribution->update(['status' => AttributionStatus::Converted]);
         }
-    }
-
-    /**
-     * Flips a "pending" commission to "available" once its course is fully paid. available_at is
-     * set to now + hold_days: the commission is credited now, but a future Payout API is where
-     * admin would actually filter on available_at having passed before paying it out.
-     */
-    private function releaseCommission(OrderItem $item): void
-    {
-        $conversion = AffiliateConversion::where('order_item_id', $item->id)->first();
-        if (!$conversion) {
-            return;
-        }
-
-        $commission = AffiliateCommission::where('affiliate_conversion_id', $conversion->id)->first();
-        if (!$commission || $commission->status !== CommissionStatus::Pending) {
-            return;
-        }
-
-        $holdDays = (int) PayoutSetting::forAffiliates()->hold_days;
-        $commission->update([
-            'status' => CommissionStatus::Available,
-            'available_at' => now()->addDays($holdDays),
-        ]);
     }
 }
