@@ -40,7 +40,7 @@
                     <th>File</th>
                     <th>Late</th>
                     <th>Status</th>
-                    <th class="text-right">Actions</th>
+                    <th>Actions</th>
                 </x-slot:head>
                 @foreach ($batch->assignments as $assignment)
                         <tr>
@@ -48,8 +48,8 @@
                                 <p class="font-medium text-slate-900">{{ $assignment->title }}</p>
                                 <p class="text-xs text-slate-500">{{ $assignment->item?->module?->title }}</p>
                             </td>
-                            <td class="whitespace-nowrap">{{ $assignment->assigned_at->format('d M Y, h:i A') }}</td>
-                            <td class="whitespace-nowrap">{{ $assignment->due_at->format('d M Y, h:i A') }}</td>
+                            <td>{{ $assignment->assigned_at->format('d M Y, h:i A') }}</td>
+                            <td>{{ $assignment->due_at->format('d M Y, h:i A') }}</td>
                             <td>{{ $assignment->total_marks }}</td>
                             <td>
                                 @if ($assignment->assignment_file)
@@ -63,10 +63,10 @@
                             </td>
                             <td><x-admin.badge :color="$assignment->allow_late ? 'amber' : 'gray'">{{ $assignment->allow_late ? 'Allowed' : 'No' }}</x-admin.badge></td>
                             <td><x-admin.state-badge :status="$assignment->status" /></td>
-                            <td class="whitespace-nowrap text-right">
+                            <td>
                                 <x-admin.button :href="route('admin.batch-assignments.submissions', $assignment)"
                                     variant="secondary" size="sm">
-                                    Submissions ({{ $assignment->submissions_count }})
+                                    Submissions
                                     @if ($assignment->unmarked_count) <span class="rounded-full bg-amber-100 px-1.5 text-amber-800"
                                     title="Not marked yet">{{ $assignment->unmarked_count }}</span> @endif
                                 </x-admin.button>
