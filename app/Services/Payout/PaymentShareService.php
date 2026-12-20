@@ -38,13 +38,19 @@ class PaymentShareService
             return;
         }
 
-        if (! $item->isRenewal()) {
-            $this->affiliateShare($due, $payment, $amount);
-        }
-        $this->instructorShare($due, $payment, $amount);
+        $affiliate = $item->isRenewal() ? 0.0 : $this->affiliateShare($due, $payment, $amount);
+        // never more than the payment: the instructors' share is at most what the affiliate left
+        $this->instructorShare($due, $payment, $amount, round($amount - $affiliate, 2));
     }
 
-    private function affiliateShare(OrderItemInstallment $due, ?Payment $payment, float $amount): void
+    /** $percent of $amount, worked out in whole paisa (half rounds up). */
+    private function percentOf(float $amount, float $percent): float
+    {
+        return round(round($amount * 100) * $percent / 100) / 100;
+    }
+
+    /** The commission made (0 when none). */
+    private function affiliateShare(OrderItemInstallment $due, ?Payment $payment, float $amount): float
     {
         $conversion = AffiliateConversion::with('affiliate.profile')->where('order_item_id', $due->order_item_id)->first();
         $settings = PayoutSetting::forAffiliates();
@@ -52,12 +58,12 @@ class PaymentShareService
 
         // program off, or the affiliate suspended / no longer approved since the sale: nothing new
         if (! $conversion || ! $settings->is_active || ! $affiliate?->isActive() || ! $affiliate->profile?->isApproved()) {
-            return;
+            return 0.0;
         }
 
-        $share = round($amount * (float) $settings->commission_percent / 100, 2);
+        $share = $this->percentOf($amount, (float) $settings->commission_percent);
         if ($share <= 0 || AffiliateCommission::where('order_item_installment_id', $due->id)->exists()) {
-            return;
+            return 0.0;
         }
 
         AffiliateCommission::create([
@@ -69,19 +75,20 @@ class PaymentShareService
             'rate_value' => $settings->commission_percent,
             'base_amount' => $amount,
             'amount' => $share,
-            'status' => CommissionStatus::Available,
             'available_at' => now()->addDays((int) $settings->hold_days),
         ]);
+
+        return $share;
     }
 
-    private function instructorShare(OrderItemInstallment $due, ?Payment $payment, float $amount): void
+    private function instructorShare(OrderItemInstallment $due, ?Payment $payment, float $amount, float $atMost): void
     {
         $settings = PayoutSetting::forInstructors();
         if (! $settings->is_active) {
             return;
         }
 
-        $share = round($amount * (float) $settings->commission_percent / 100, 2);
+        $share = min($this->percentOf($amount, (float) $settings->commission_percent), $atMost);
         if ($share <= 0 || InstructorFundEntry::where('order_item_installment_id', $due->id)->exists()) {
             return;
         }

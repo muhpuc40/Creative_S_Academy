@@ -97,6 +97,21 @@ class PaymentShareTest extends TestCase
         $this->assertSame('on_hold', $commission->displayStatus());          // affiliate hold_days 7
     }
 
+    public function test_the_shares_never_add_up_to_more_than_the_payment(): void
+    {
+        // both shares at 50%: an odd paisa would round both halves up (500.01 + 500.01 > 1000.01)
+        PayoutSetting::forAffiliates()->update(['commission_percent' => 50]);
+        PayoutSetting::forInstructors()->update(['commission_percent' => 50]);
+        CoursePrice::where('course_list_id', Course::where('slug', 'graphic-design')->value('id'))->update(['actual_price' => 1000.01]);
+        $order = $this->buy('graphic-design', 'full');
+        $due = $order->items->first()->installments->sole();
+        $this->assertEquals(1000.01, (float) $due->amount);
+        $this->pay($order, [$due->id], 'TRXHALF');
+
+        $this->assertEquals(500.01, (float) AffiliateCommission::sole()->amount);
+        $this->assertEquals(500.00, (float) InstructorFundEntry::sole()->amount);   // what was left
+    }
+
     public function test_each_installment_shares_at_that_moments_rates(): void
     {
         $order = $this->buy('full-stack-web-development', 'installment');
