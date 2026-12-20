@@ -1,26 +1,30 @@
-{{-- Earnings tab: all-time commission totals, then every commission (same statuses as the affiliate panel). --}}
+{{--
+    Earnings tab: all-time commission totals, then every commission: one per verified payment of a
+    course sold through them (full payment or each installment), same statuses as the affiliate panel.
+--}}
 @php
-    $statusColors = ['waiting' => 'amber', 'on_hold' => 'blue', 'ready' => 'indigo', 'requested' => 'indigo', 'paid' => 'green', 'reversed' => 'red'];
+    $statusColors = ['on_hold' => 'blue', 'ready' => 'indigo', 'requested' => 'amber', 'paid' => 'green'];
 @endphp
 <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
     <x-admin.stat-card compact label="Sales" :value="$earnings['sales']" icon="credit-card" hint="Courses bought" />
     <x-admin.stat-card compact label="Total earned" :value="'Tk ' . number_format($earnings['total'])" icon="wallet" />
-    <x-admin.stat-card compact label="Waiting" :value="'Tk ' . number_format($earnings['waiting'])" icon="clock" hint="Unpaid / on hold" />
-    <x-admin.stat-card compact label="Ready to pay" :value="'Tk ' . number_format($earnings['ready'])" icon="check-circle" />
+    <x-admin.stat-card compact label="On hold" :value="'Tk ' . number_format($earnings['on_hold'])" icon="clock" hint="Not ready yet" />
+    <x-admin.stat-card compact label="Ready to pay" :value="'Tk ' . number_format($earnings['ready'])" icon="check-circle"
+        :hint="$earnings['requested'] > 0 ? 'Tk ' . number_format($earnings['requested']) . ' requested' : null" />
     <x-admin.stat-card compact label="Paid out" :value="'Tk ' . number_format($earnings['paid'])" icon="send" />
 </div>
 
 <x-admin.card title="Commissions" :padded="false">
     @if ($commissions->isEmpty())
-        <x-admin.empty-state icon="wallet" title="No commissions yet" message="A commission appears when a referred student's first payment for a course is verified." />
+        <x-admin.empty-state icon="wallet" title="No commissions yet" message="A commission appears each time a payment from a student they referred is verified." />
     @else
         <x-admin.table>
             <x-slot:head>
-                <th>Sold</th>
+                <th>Paid on</th>
                 <th>Order</th>
                 <th>Student</th>
                 <th>Course</th>
-                <th class="text-right!">Sale</th>
+                <th class="text-right!">Payment</th>
                 <th class="text-right!">Commission</th>
                 <th>Status</th>
             </x-slot:head>
@@ -33,7 +37,7 @@
                         : 'Flat';
                 @endphp
                 <tr>
-                    <td class="whitespace-nowrap text-slate-500">{{ ($conversion?->converted_at ?? $commission->created_at)->format('d M Y') }}</td>
+                    <td class="whitespace-nowrap text-slate-500">{{ $commission->created_at->format('d M Y') }}</td>
                     <td class="whitespace-nowrap">
                         @if ($conversion?->order)
                             <a href="{{ route('admin.orders.show', $conversion->order) }}" class="font-medium text-indigo-600 hover:text-indigo-500">{{ $conversion->order->order_no }}</a>
@@ -49,7 +53,10 @@
                         @endif
                     </td>
                     <td class="text-slate-700">{{ $conversion?->orderItem?->course?->title ?? '—' }}</td>
-                    <td class="whitespace-nowrap text-right text-slate-500">Tk {{ number_format((float) ($conversion?->sale_amount ?? $commission->base_amount)) }}</td>
+                    <td class="whitespace-nowrap text-right text-slate-500">
+                        Tk {{ number_format((float) $commission->base_amount) }}
+                        <p class="text-xs text-slate-400">{{ $commission->installment?->title }}</p>
+                    </td>
                     <td class="whitespace-nowrap text-right">
                         <span class="font-medium text-slate-900">Tk {{ number_format((float) $commission->amount) }}</span>
                         <p class="text-xs text-slate-400">{{ $rate }}</p>

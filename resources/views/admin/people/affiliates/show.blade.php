@@ -6,7 +6,7 @@
     $tabList = [
         'profile' => ['Profile', null],
         'referrals' => ['Referrals', $referrals['signups']],
-        'earnings' => ['Earnings', $earnings['sales']],
+        'earnings' => ['Earnings', $earnings['payments']],
         'action' => ['Action', null],
     ];
 @endphp

@@ -188,8 +188,8 @@
 
                     <div class="grid grid-cols-2 gap-3">
                         <x-admin.select id="class_instructor" name="instructor_id" label="Instructor"
-                            x-model="form.instructor_id">
-                            <option value="">Batch instructor</option>
+                            x-model="form.instructor_id" required>
+                            <option value="" disabled>Choose an instructor</option>
                             @foreach ($instructors as $instructor)
                             <option value="{{ $instructor->id }}">{{ $instructor->name }}</option> @endforeach
                         </x-admin.select>

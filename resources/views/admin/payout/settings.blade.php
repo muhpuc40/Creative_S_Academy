@@ -58,9 +58,9 @@
                         <div class="grid gap-4 sm:grid-cols-2">
                             <x-admin.input name="{{ $type }}[commission_percent]" id="{{ $type }}_commission_percent" type="number"
                                 step="0.01" min="0" max="100" label="Commission (%)" :value="$row->commission_percent"
-                                x-model="{{ $type }}" hint="Share of every sale." />
+                                x-model="{{ $type }}" hint="Share of every verified payment." />
                             <x-admin.input name="{{ $type }}[hold_days]" id="{{ $type }}_hold_days" type="number" min="0" max="365"
-                                label="Hold (days)" :value="$row->hold_days" hint="Wait after full payment. 0 = at once." />
+                                label="Hold (days)" :value="$row->hold_days" hint="Wait after each verified payment. 0 = at once." />
                             <x-admin.input name="{{ $type }}[payout_day]" id="{{ $type }}_payout_day" type="number" min="1" max="28"
                                 label="Payout day" :value="$row->payout_day" hint="Day of the month, 1 to 28." />
                             <x-admin.input name="{{ $type }}[min_payout_amount]" id="{{ $type }}_min_payout_amount" type="number"
