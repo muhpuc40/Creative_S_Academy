@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\CommissionStatus;
 use App\Enums\ItemType;
 use App\Http\Middleware\EnsureAdminIsActive;
 use App\Models\Admin;
@@ -138,7 +137,6 @@ class SettlementTest extends TestCase
         $this->assertEquals(100.0, (float) $settlement->total_amount);
         $earning = InstructorEarning::sole();
         $this->assertSame($this->first->id, $earning->instructor_id);
-        $this->assertSame(CommissionStatus::Available, $earning->status);
         $this->assertSame([2, 1], [$earning->recorded_count, $earning->live_count]);
         $this->assertSame(1, $this->first->notifications()->where('type', 'earning_added')->count());
         $this->assertEquals(round($fund - 100, 2), $service->fund($this->batch)['ready']);
@@ -157,8 +155,8 @@ class SettlementTest extends TestCase
         $this->assertSame(2, InstructorSettlement::count());
 
         // the shared money is the instructor's at once
-        $this->assertEquals(50.0, app(PayoutService::class)->summary($this->second)['ready']);
-        $this->assertEquals(round($fund + $more - 50, 2), app(PayoutService::class)->summary($this->first)['ready']);
+        $this->assertEquals(50.0, app(PayoutService::class)->summary($this->second)['available']);
+        $this->assertEquals(round($fund + $more - 50, 2), app(PayoutService::class)->summary($this->first)['available']);
 
         // once the hold ends, that money can be shared too
         InstructorFundEntry::onHold()->update(['available_at' => now()->subMinute()]);

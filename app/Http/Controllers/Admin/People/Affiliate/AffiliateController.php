@@ -14,6 +14,7 @@ use App\Models\AffiliateCommission;
 use App\Models\AffiliateProfile;
 use App\Services\Notification\PanelNotifier;
 use App\Services\Notification\WelcomeService;
+use App\Services\Payout\PayoutService;
 use App\Support\Media;
 use App\Support\PrivateFile;
 use Illuminate\Http\RedirectResponse;
@@ -62,7 +63,7 @@ class AffiliateController extends Controller
      *   Earnings   commission totals and the commissions, one per verified payment (same statuses as the affiliate panel)
      *   Action     program status, and the login account (suspend, sign out, password)
      */
-    public function show(Affiliate $affiliate): View
+    public function show(Affiliate $affiliate, PayoutService $payouts): View
     {
         $affiliate->load('profile');
 
@@ -72,9 +73,7 @@ class AffiliateController extends Controller
         $signupCount = (clone $signups)->count();
 
         $commissions = AffiliateCommission::where('affiliate_id', $affiliate->id);
-        $totals = (clone $commissions)->get(['id', 'status', 'amount', 'available_at'])
-            ->groupBy(fn (AffiliateCommission $c) => $c->displayStatus())
-            ->map(fn ($group) => (float) $group->sum('amount'));
+        $money = $payouts->summary($affiliate);   // the same numbers as their panel
 
         return view('admin.people.affiliates.show', [
             'affiliate' => $affiliate,
@@ -92,11 +91,11 @@ class AffiliateController extends Controller
             'earnings' => [
                 'sales' => (clone $commissions)->distinct()->count('affiliate_conversion_id'),   // courses sold
                 'payments' => (clone $commissions)->count(),
-                'total' => $totals->sum(),
-                'on_hold' => $totals['on_hold'] ?? 0,
-                'ready' => $totals['ready'] ?? 0,
-                'requested' => $totals['requested'] ?? 0,   // in an open payout request
-                'paid' => $totals['paid'] ?? 0,
+                'total' => $money['earned'],
+                'on_hold' => $money['on_hold'],
+                'available' => $money['available'],   // their balance
+                'requested' => $money['requested'],   // in an open payout request
+                'paid' => $money['paid'],
             ],
             'commissions' => $commissions->with(['installment:id,title', 'conversion.student:id,public_id,name,email', 'conversion.order:id,order_no', 'conversion.orderItem.course:id,title'])
                 ->latest()->latest('id')->paginate(15, ['*'], 'earnings_page')->fragment('earnings'),

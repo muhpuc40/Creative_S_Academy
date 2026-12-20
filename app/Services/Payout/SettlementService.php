@@ -3,13 +3,11 @@
 namespace App\Services\Payout;
 
 use App\Enums\ClassStatus;
-use App\Enums\CommissionStatus;
 use App\Enums\ItemType;
 use App\Models\Admin;
 use App\Models\Batch;
 use App\Models\BatchClassSchedule;
 use App\Models\Instructor;
-use App\Models\InstructorEarning;
 use App\Models\InstructorFundEntry;
 use App\Models\InstructorSettlement;
 use App\Services\Notification\PanelNotifier;
@@ -150,7 +148,6 @@ class SettlementService
                     'amount' => $amount,
                     'recorded_count' => $counts[$instructorId]['recorded'] ?? 0,
                     'live_count' => $counts[$instructorId]['live'] ?? 0,
-                    'status' => CommissionStatus::Available,
                 ]);
             }
 

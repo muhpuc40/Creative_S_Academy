@@ -73,6 +73,11 @@ class PayoutSettingTest extends TestCase
             ->assertSessionHasErrors('affiliate.payout_methods.0');
         $this->put(route('admin.payout-settings.update'), $this->form(['payout_day' => 31]))
             ->assertSessionHasErrors('affiliate.payout_day');
+        // payouts are round figures: the minimum is a multiple of 100
+        foreach ([250, 50, 499.5] as $minimum) {
+            $this->put(route('admin.payout-settings.update'), $this->form([], ['min_payout_amount' => $minimum]))
+                ->assertSessionHasErrors('instructor.min_payout_amount');
+        }
 
         $this->assertSame('10.00', PayoutSetting::forAffiliates()->commission_percent, 'nothing saved');
     }

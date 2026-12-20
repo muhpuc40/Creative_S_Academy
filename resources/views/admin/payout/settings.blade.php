@@ -64,8 +64,8 @@
                             <x-admin.input name="{{ $type }}[payout_day]" id="{{ $type }}_payout_day" type="number" min="1" max="28"
                                 label="Payout day" :value="$row->payout_day" hint="Day of the month, 1 to 28." />
                             <x-admin.input name="{{ $type }}[min_payout_amount]" id="{{ $type }}_min_payout_amount" type="number"
-                                step="0.01" min="0" label="Minimum payout (Tk)" :value="$row->min_payout_amount"
-                                hint="Balance needed before a payout." />
+                                step="100" min="100" label="Minimum payout (Tk)" :value="(int) $row->min_payout_amount"
+                                hint="A multiple of 100. Payouts are asked in multiples of 100." />
                         </div>
 
                         <fieldset>

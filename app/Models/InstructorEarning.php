@@ -2,13 +2,12 @@
 
 namespace App\Models;
 
-use App\Enums\CommissionStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One instructor's share of one settlement. Theirs at once ("available"), then "requested" in a payout
- * request and "paid" when the admin pays it. The class counts are a record of why they got it.
+ * One instructor's share of one settlement: theirs at once (it counts in their balance; payouts don't touch
+ * the row). The class counts are a record of why they got it.
  */
 class InstructorEarning extends Model
 {
@@ -19,8 +18,6 @@ class InstructorEarning extends Model
     {
         return [
             'amount' => 'decimal:2',
-            'status' => CommissionStatus::class,
-            'paid_at' => 'datetime',
         ];
     }
 
@@ -37,10 +34,5 @@ class InstructorEarning extends Model
     public function batch(): BelongsTo
     {
         return $this->belongsTo(Batch::class, 'batch_list_id');
-    }
-
-    public function payout(): BelongsTo
-    {
-        return $this->belongsTo(InstructorPayout::class, 'instructor_payout_id');
     }
 }

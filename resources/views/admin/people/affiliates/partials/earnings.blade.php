@@ -1,15 +1,16 @@
 {{--
-    Earnings tab: all-time commission totals, then every commission: one per verified payment of a
-    course sold through them (full payment or each installment), same statuses as the affiliate panel.
+    Earnings tab: all-time totals (the same numbers as their panel: balance = available commissions minus
+    payouts asked for or paid), then every commission: one per verified payment of a course sold through
+    them (full payment or each installment), on hold until its date, then available.
 --}}
 @php
-    $statusColors = ['on_hold' => 'blue', 'ready' => 'indigo', 'requested' => 'amber', 'paid' => 'green'];
+    $statusColors = ['on_hold' => 'blue', 'available' => 'green'];
 @endphp
 <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
     <x-admin.stat-card compact label="Sales" :value="$earnings['sales']" icon="credit-card" hint="Courses bought" />
     <x-admin.stat-card compact label="Total earned" :value="'Tk ' . number_format($earnings['total'])" icon="wallet" />
     <x-admin.stat-card compact label="On hold" :value="'Tk ' . number_format($earnings['on_hold'])" icon="clock" hint="Not ready yet" />
-    <x-admin.stat-card compact label="Ready to pay" :value="'Tk ' . number_format($earnings['ready'])" icon="check-circle"
+    <x-admin.stat-card compact label="Balance" :value="'Tk ' . number_format($earnings['available'])" icon="check-circle"
         :hint="$earnings['requested'] > 0 ? 'Tk ' . number_format($earnings['requested']) . ' requested' : null" />
     <x-admin.stat-card compact label="Paid out" :value="'Tk ' . number_format($earnings['paid'])" icon="send" />
 </div>
@@ -64,9 +65,7 @@
                     <td class="whitespace-nowrap">
                         <x-admin.badge :color="$statusColors[$status]">{{ \App\Models\AffiliateCommission::DISPLAY_STATUSES[$status] }}</x-admin.badge>
                         @if ($status === 'on_hold' && $commission->available_at)
-                            <p class="mt-1 text-xs text-slate-400">Ready on {{ $commission->available_at->format('d M Y') }}</p>
-                        @elseif ($status === 'paid' && $commission->paid_at)
-                            <p class="mt-1 text-xs text-slate-400">{{ $commission->paid_at->format('d M Y') }}</p>
+                            <p class="mt-1 text-xs text-slate-400">Until {{ $commission->available_at->format('d M Y') }}</p>
                         @endif
                     </td>
                 </tr>

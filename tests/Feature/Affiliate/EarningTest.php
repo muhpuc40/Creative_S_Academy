@@ -4,7 +4,6 @@ namespace Tests\Feature\Affiliate;
 
 use App\Enums\AffiliateStatus;
 use App\Enums\AttributionStatus;
-use App\Enums\CommissionStatus;
 use App\Enums\UserStatus;
 use App\Models\Admin;
 use App\Models\Affiliate;
@@ -85,9 +84,8 @@ class EarningTest extends TestCase
             ->assertJsonPath('summary.sales', 1)
             ->assertJsonPath('summary.payments', 1)
             ->assertJsonPath('summary.total', $num($first))
-            ->assertJsonPath('summary.on_hold', $num($first))
-            ->assertJsonPath('summary.waiting', $num($first))
-            ->assertJsonPath('summary.ready', 0)
+            ->assertJsonPath('balance.on_hold', $num($first))
+            ->assertJsonPath('balance.available', 0)
             ->assertJsonPath('data.0.status', 'on_hold')
             ->assertJsonPath('data.0.payment', $dues[0]->title)
             ->assertJsonPath('data.0.sale_amount', $num((float) $dues[0]->amount))
@@ -96,8 +94,7 @@ class EarningTest extends TestCase
             ->assertJsonPath('data.0.student', 'Nusrat J.')
             ->assertJsonPath('data.0.email', 'nusrat@example.com')
             ->assertJsonPath('data.0.course', 'Full Stack Web Development')
-            ->assertJsonPath('data.0.installments_paid', 1)
-            ->assertJsonPath('data.0.installments_total', $dues->count())
+            ->assertJsonMissingPath('data.0.installments_paid')
             ->assertJsonPath('data.0.rate_type', 'percent');
         $id = $res->json('data.0.id');
 
@@ -107,15 +104,16 @@ class EarningTest extends TestCase
             ->assertJsonPath('data.installments.1.status', 'unpaid')
             ->assertJsonPath('data.installments.1.is_this', false)
             ->assertJsonPath('data.timeline.0.step', 'sold')
-            ->assertJsonPath('data.timeline.1.step', 'ready')
+            ->assertJsonPath('data.timeline.1.step', 'available')
             ->assertJsonPath('data.timeline.1.done', false)
-            ->assertJsonPath('data.timeline.2.step', 'paid')
+            ->assertJsonCount(2, 'data.timeline')
             ->assertJsonMissingPath('data.phone');
         $this->assertSame('10% of ৳'.number_format((float) $dues[0]->amount).' = ৳'.number_format($first), $detail->json('data.calculation'));
 
-        // after the hold it is ready, even though the course is not fully paid
+        // after the hold it is available (in the balance), even though the course is not fully paid
         $this->travel(8)->days();
-        $this->getJson('/api/v1/affiliate/earnings')->assertJsonPath('data.0.status', 'ready')->assertJsonPath('summary.ready', $num($first))->assertJsonPath('summary.on_hold', 0);
+        $this->getJson('/api/v1/affiliate/earnings')->assertJsonPath('data.0.status', 'available')->assertJsonPath('balance.available', $num($first))->assertJsonPath('balance.on_hold', 0);
+        $this->getJson("/api/v1/affiliate/earnings/{$id}")->assertJsonPath('data.timeline.1.done', true);
 
         // the program rate changes before the 2nd installment: the 1st commission keeps its 10%, the 2nd gets 20%
         PayoutSetting::forAffiliates()->update(['commission_percent' => 20]);
@@ -127,26 +125,19 @@ class EarningTest extends TestCase
             ->assertJsonPath('summary.sales', 1)          // still one course sold
             ->assertJsonPath('summary.payments', 2)
             ->assertJsonPath('summary.total', $num(round($first + $second, 2)))
-            ->assertJsonPath('summary.ready', $num($first))
-            ->assertJsonPath('summary.on_hold', $num($second))
+            ->assertJsonPath('balance.available', $num($first))
+            ->assertJsonPath('balance.on_hold', $num($second))
             ->assertJsonPath('data.0.status', 'on_hold')
             ->assertJsonPath('data.0.payment', $dues[1]->title)
-            ->assertJsonPath('data.1.status', 'ready');
-        $this->getJson('/api/v1/affiliate/earnings?period=all&status=ready')->assertJsonPath('meta.total', 1);
+            ->assertJsonPath('data.1.status', 'available');
+        $this->getJson('/api/v1/affiliate/earnings?period=all&status=available')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/v1/affiliate/earnings?period=all&status=on_hold')->assertJsonPath('meta.total', 1);
-        $this->getJson('/api/v1/affiliate/earnings?period=all&status=waiting')->assertOk()->assertJsonPath('meta.total', 0);   // old panel filter: still accepted
-        $this->getJson('/api/v1/affiliate/earnings?period=all&status=reversed')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson('/api/v1/affiliate/earnings?period=all&status=ready')->assertUnprocessable();   // old filter names are gone
 
-        // paid out
-        $commission = AffiliateCommission::findOrFail($id);
-        $payout = AffiliatePayout::create(['affiliate_id' => $this->affiliate->id, 'amount' => $commission->amount, 'status' => 'paid', 'requested_at' => now()->subDay(), 'paid_at' => now(), 'trx_id' => 'PAYOUT77']);
-        $commission->update(['status' => CommissionStatus::Paid, 'affiliate_payout_id' => $payout->id, 'paid_at' => now()]);
-        $this->getJson('/api/v1/affiliate/earnings?period=all&status=paid')->assertJsonPath('data.0.status', 'paid');
-        $this->getJson('/api/v1/affiliate/earnings?period=all')->assertJsonPath('summary.paid', $num($first));
-        $this->getJson("/api/v1/affiliate/earnings/{$id}")
-            ->assertJsonPath('data.timeline.2.step', 'requested')
-            ->assertJsonPath('data.timeline.3.step', 'paid')
-            ->assertJsonPath('data.timeline.3.trx_id', 'PAYOUT77');
+        // a payout is taken from the balance; the commission rows don't change
+        AffiliatePayout::create(['affiliate_id' => $this->affiliate->id, 'amount' => 100, 'status' => 'paid', 'requested_at' => now()->subDay(), 'paid_at' => now(), 'trx_id' => 'PAYOUT77']);
+        $this->getJson('/api/v1/affiliate/earnings?period=all')->assertJsonPath('balance.paid', 100)
+            ->assertJsonPath('balance.available', $num(round($first - 100, 2)))->assertJsonPath('data.1.status', 'available');
 
         // someone else's commission is not visible
         $other = $this->makeAffiliate('karim.aff@example.com', '01812340002', 'KARIMX1');
@@ -180,10 +171,11 @@ class EarningTest extends TestCase
             ->assertSee('Tk '.number_format((float) $commission->base_amount))->assertSee($commission->installment->title)
             ->assertSee('Tk '.number_format((float) $commission->amount))->assertSee('10%');
         $page->assertDontSee('requested', false);
-        // money in an open payout request shows under "Ready to pay"
-        $commission->update(['status' => \App\Enums\CommissionStatus::Requested]);
-        $this->get(route('admin.affiliates.show', $this->affiliate))->assertSeeInOrder(['Ready to pay', 'Tk 0', 'Tk '.number_format((float) $commission->amount).' requested']);
-        $commission->update(['status' => \App\Enums\CommissionStatus::Available]);
+        // money in an open payout request shows under "Balance"
+        $commission->update(['available_at' => now()->subMinute()]);
+        AffiliatePayout::create(['affiliate_id' => $this->affiliate->id, 'amount' => 100, 'status' => 'requested', 'requested_at' => now()]);
+        $this->get(route('admin.affiliates.show', $this->affiliate))
+            ->assertSeeInOrder(['Balance', 'Tk '.number_format((float) $commission->amount - 100), 'Tk 100 requested'])->assertSee('Available');
         // Action: program and account
         $page->assertSee('Suspend program')->assertSee('Reset password')->assertSee(route('admin.affiliates.account.suspend', $this->affiliate));
 

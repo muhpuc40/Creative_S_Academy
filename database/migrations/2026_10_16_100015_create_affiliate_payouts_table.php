@@ -7,13 +7,14 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        // Money sent to an affiliate: they request all their ready commissions at once (at least the minimum
-        // payout), the admin pays it (with the reference of the transfer) or rejects it (the money is ready again).
+        // Money sent to an affiliate: they ask for an amount of their available balance (a multiple of 100, at
+        // least the minimum payout); the admin pays it (with the reference of the transfer) or rejects it, or they
+        // cancel it while it waits. Rejected/cancelled money is back in their balance.
         Schema::create('affiliate_payouts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('affiliate_id')->constrained('affiliates')->restrictOnDelete();
-            $table->decimal('amount', 12, 2);                              // all their ready money when they asked
-            $table->string('status', 20)->default('requested');            // requested | paid | rejected
+            $table->decimal('amount', 12, 2);                              // what they asked for (a multiple of 100)
+            $table->string('status', 20)->default('requested');            // requested | paid | rejected | cancelled
             $table->timestamp('requested_at')->useCurrent();
             $table->foreignId('paid_by')->nullable()->constrained('admins')->nullOnDelete();
             $table->timestamp('paid_at')->nullable();
@@ -21,6 +22,7 @@ return new class extends Migration {
             $table->foreignId('rejected_by')->nullable()->constrained('admins')->nullOnDelete();
             $table->timestamp('rejected_at')->nullable();
             $table->string('reject_reason')->nullable();
+            $table->timestamp('cancelled_at')->nullable();                 // they took it back before it was paid
             $table->text('note')->nullable();                              // admin's note to them (optional)
             $table->timestamps();
 

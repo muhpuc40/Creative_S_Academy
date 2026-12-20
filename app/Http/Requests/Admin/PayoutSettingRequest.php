@@ -35,7 +35,7 @@ class PayoutSettingRequest extends FormRequest
                 "{$type}.auto_approve" => ['boolean'],
                 "{$type}.commission_percent" => ['required', 'numeric', 'min:0', 'max:100'],
                 "{$type}.hold_days" => ['required', 'integer', 'min:0', 'max:365'],
-                "{$type}.min_payout_amount" => ['required', 'numeric', 'min:0', 'max:999999'],
+                "{$type}.min_payout_amount" => ['required', 'integer', 'min:100', 'max:999900', 'multiple_of:100'],   // payouts are round figures
                 "{$type}.payout_day" => ['required', 'integer', 'min:1', 'max:28'],
                 "{$type}.payout_methods" => ['required', 'array', 'min:1'],
                 "{$type}.payout_methods.*" => ['distinct', Rule::enum(PaymentMethod::class)],
@@ -48,6 +48,8 @@ class PayoutSettingRequest extends FormRequest
     {
         return [
             '*.payout_day.max' => 'Pick a day from 1 to 28, so it exists in every month.',
+            '*.min_payout_amount.multiple_of' => 'The minimum payout must be a multiple of 100 (e.g. 500, 1000).',
+            '*.min_payout_amount.integer' => 'The minimum payout must be a multiple of 100 (e.g. 500, 1000).',
             '*.payout_methods.required' => 'Choose at least one way to pay.',
             '*.payout_methods.min' => 'Choose at least one way to pay.',
         ];

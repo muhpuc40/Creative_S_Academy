@@ -105,6 +105,7 @@ Route::prefix('v1/{type}')->where(['type' => 'affiliate|instructor'])
         Route::get('details/document', [ProfileDetailsController::class, 'document'])->middleware('throttle:30,1,details-document');
         Route::get('payouts', [PayoutController::class, 'index'])->middleware('throttle:60,1,payouts');
         Route::post('payouts', [PayoutController::class, 'store'])->middleware('throttle:10,1,payout-request');
+        Route::post('payouts/{payout}/cancel', [PayoutController::class, 'cancel'])->whereNumber('payout')->middleware('throttle:10,1,payout-request');
     });
 
 // affiliate panel

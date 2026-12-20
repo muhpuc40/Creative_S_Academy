@@ -5,12 +5,11 @@ namespace App\Models;
 use App\Enums\PayoutStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * An instructor's payout request: all their available earnings at the time they asked.
- * requested -> paid (trx_id = reference of the money sent) | rejected (the money is theirs again).
- * PayoutService makes and decides them.
+ * An instructor's payout request: an amount of their available balance (a multiple of 100).
+ * requested -> paid (trx_id = reference of the money sent) | rejected | cancelled (by them, while it waits);
+ * rejected/cancelled money is back in their balance. PayoutService makes and decides them.
  */
 class InstructorPayout extends Model
 {
@@ -25,6 +24,7 @@ class InstructorPayout extends Model
             'requested_at' => 'datetime',
             'paid_at' => 'datetime',
             'rejected_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -34,11 +34,6 @@ class InstructorPayout extends Model
         return $this->belongsTo(Instructor::class)->withTrashed();
     }
 
-    /** The money this payout covers. */
-    public function earnings(): HasMany
-    {
-        return $this->hasMany(InstructorEarning::class, 'instructor_payout_id');
-    }
 
     public function paidBy(): BelongsTo
     {

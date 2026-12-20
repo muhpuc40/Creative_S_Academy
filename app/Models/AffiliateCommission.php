@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\AmountType;
-use App\Enums\CommissionStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -11,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * The affiliate's share of one verified payment for one course (a full payment or one installment):
  * PaymentShareService makes it when the payment is verified. The rate is COPIED from payout_settings
  * (affiliate row) at that moment, so a later change never touches commissions already earned.
- * "available" with available_at in the future = on hold; after it = ready to be paid out.
+ * On hold until available_at, then available (it counts in their balance). Payouts don't touch the row:
+ * PayoutService works out the balance from these and the payouts.
  */
 class AffiliateCommission extends Model
 {
@@ -22,12 +22,10 @@ class AffiliateCommission extends Model
     {
         return [
             'rate_type' => AmountType::class,
-            'status' => CommissionStatus::class,
             'rate_value' => 'decimal:2',
             'base_amount' => 'decimal:2',
             'amount' => 'decimal:2',
             'available_at' => 'datetime',
-            'paid_at' => 'datetime',
         ];
     }
 
@@ -41,11 +39,6 @@ class AffiliateCommission extends Model
         return $this->belongsTo(AffiliateConversion::class, 'affiliate_conversion_id');
     }
 
-    public function payout(): BelongsTo
-    {
-        return $this->belongsTo(AffiliatePayout::class, 'affiliate_payout_id');
-    }
-
     /** The due (full payment / installment) this was earned from. */
     public function installment(): BelongsTo
     {
@@ -57,21 +50,25 @@ class AffiliateCommission extends Model
         return $this->belongsTo(Payment::class);
     }
 
-    /** How the status reads to people (affiliate panel and admin), worked out from the stored status and date. */
+    /** How the status reads to people (affiliate panel and admin). */
     public const DISPLAY_STATUSES = [
         'on_hold' => 'On hold',
-        'ready' => 'Ready to pay',
-        'requested' => 'Payout requested',
-        'paid' => 'Paid',
+        'available' => 'Available',
     ];
 
-    /** on_hold | ready | requested | paid (keys of DISPLAY_STATUSES). */
+    /** on_hold | available: on hold until available_at. */
     public function displayStatus(): string
     {
-        return match ($this->status) {
-            CommissionStatus::Available => $this->available_at?->isFuture() ? 'on_hold' : 'ready',
-            CommissionStatus::Requested => 'requested',
-            CommissionStatus::Paid => 'paid',
-        };
+        return $this->available_at?->isFuture() ? 'on_hold' : 'available';
+    }
+
+    public function scopeAvailable($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('available_at')->orWhere('available_at', '<=', now()));
+    }
+
+    public function scopeOnHold($query)
+    {
+        return $query->where('available_at', '>', now());
     }
 }
