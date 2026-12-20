@@ -4,15 +4,17 @@
     them (full payment or each installment), on hold until its date, then available.
 --}}
 @php
+    // money as stored (2 decimals), so every amount here matches the database and the affiliate panel
+    $tk = fn ($value) => 'Tk ' . number_format((float) $value, 2);
     $statusColors = ['on_hold' => 'blue', 'available' => 'green'];
 @endphp
 <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
     <x-admin.stat-card compact label="Sales" :value="$earnings['sales']" icon="credit-card" hint="Courses bought" />
-    <x-admin.stat-card compact label="Total earned" :value="'Tk ' . number_format($earnings['total'])" icon="wallet" />
-    <x-admin.stat-card compact label="On hold" :value="'Tk ' . number_format($earnings['on_hold'])" icon="clock" hint="Not ready yet" />
-    <x-admin.stat-card compact label="Balance" :value="'Tk ' . number_format($earnings['available'])" icon="check-circle"
-        :hint="$earnings['requested'] > 0 ? 'Tk ' . number_format($earnings['requested']) . ' requested' : null" />
-    <x-admin.stat-card compact label="Paid out" :value="'Tk ' . number_format($earnings['paid'])" icon="send" />
+    <x-admin.stat-card compact label="Total earned" :value="$tk($earnings['total'])" icon="wallet" />
+    <x-admin.stat-card compact label="On hold" :value="$tk($earnings['on_hold'])" icon="clock" hint="Not ready yet" />
+    <x-admin.stat-card compact label="Balance" :value="$tk($earnings['available'])" icon="check-circle"
+        :hint="$earnings['requested'] > 0 ? $tk($earnings['requested']) . ' requested' : null" />
+    <x-admin.stat-card compact label="Paid out" :value="$tk($earnings['paid'])" icon="send" />
 </div>
 
 <x-admin.card title="Commissions" :padded="false">
@@ -55,11 +57,11 @@
                     </td>
                     <td class="text-slate-700">{{ $conversion?->orderItem?->course?->title ?? '—' }}</td>
                     <td class="whitespace-nowrap text-right text-slate-500">
-                        Tk {{ number_format((float) $commission->base_amount) }}
+                        {{ $tk($commission->base_amount) }}
                         <p class="text-xs text-slate-400">{{ $commission->installment?->title }}</p>
                     </td>
                     <td class="whitespace-nowrap text-right">
-                        <span class="font-medium text-slate-900">Tk {{ number_format((float) $commission->amount) }}</span>
+                        <span class="font-medium text-slate-900">{{ $tk($commission->amount) }}</span>
                         <p class="text-xs text-slate-400">{{ $rate }}</p>
                     </td>
                     <td class="whitespace-nowrap">
