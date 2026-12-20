@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin\People\Affiliate;
 
 use App\Enums\AffiliateStatus;
 use App\Enums\AttributionStatus;
-use App\Enums\CommissionStatus;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\People\AffiliateRequest;
@@ -60,7 +59,7 @@ class AffiliateController extends Controller
      * GET /people/affiliates/{affiliate} - their page, in tabs:
      *   Profile    the Complete profile details (personal, work plan, payment, identity)
      *   Referrals  clicks / sign-ups numbers, the students they referred, and every link click
-     *   Earnings   commission totals and the commissions (same statuses as the affiliate panel)
+     *   Earnings   commission totals and the commissions, one per verified payment (same statuses as the affiliate panel)
      *   Action     program status, and the login account (suspend, sign out, password)
      */
     public function show(Affiliate $affiliate): View
@@ -73,7 +72,7 @@ class AffiliateController extends Controller
         $signupCount = (clone $signups)->count();
 
         $commissions = AffiliateCommission::where('affiliate_id', $affiliate->id);
-        $totals = (clone $commissions)->with('conversion:id,status')->get(['id', 'affiliate_conversion_id', 'status', 'amount', 'available_at'])
+        $totals = (clone $commissions)->get(['id', 'status', 'amount', 'available_at'])
             ->groupBy(fn (AffiliateCommission $c) => $c->displayStatus())
             ->map(fn ($group) => (float) $group->sum('amount'));
 
@@ -91,13 +90,15 @@ class AffiliateController extends Controller
             'clickList' => $clicks->with(['course:id,title', 'attribution.student:id,public_id,name'])
                 ->latest()->latest('id')->paginate(20, ['*'], 'clicks_page')->fragment('referrals'),
             'earnings' => [
-                'sales' => (clone $commissions)->where('status', '!=', CommissionStatus::Reversed)->count(),
-                'total' => $totals->except('reversed')->sum(),
-                'waiting' => ($totals['waiting'] ?? 0) + ($totals['on_hold'] ?? 0),
+                'sales' => (clone $commissions)->distinct()->count('affiliate_conversion_id'),   // courses sold
+                'payments' => (clone $commissions)->count(),
+                'total' => $totals->sum(),
+                'on_hold' => $totals['on_hold'] ?? 0,
                 'ready' => $totals['ready'] ?? 0,
+                'requested' => $totals['requested'] ?? 0,   // in an open payout request
                 'paid' => $totals['paid'] ?? 0,
             ],
-            'commissions' => $commissions->with(['conversion.student:id,public_id,name,email', 'conversion.order:id,order_no', 'conversion.orderItem.course:id,title'])
+            'commissions' => $commissions->with(['installment:id,title', 'conversion.student:id,public_id,name,email', 'conversion.order:id,order_no', 'conversion.orderItem.course:id,title'])
                 ->latest()->latest('id')->paginate(15, ['*'], 'earnings_page')->fragment('earnings'),
             'devices' => $affiliate->devices()->active()->count(),
         ]);

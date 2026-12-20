@@ -110,13 +110,14 @@ class BatchClassController extends Controller
             )],
             'class_start_time' => ['required', 'date'],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:600'],
-            'instructor_id' => ['nullable', 'integer', Rule::exists('instructors', 'id')->whereNull('deleted_at')->where('approval_status', 'approved')],
+            'instructor_id' => ['required', 'integer', Rule::exists('instructors', 'id')->whereNull('deleted_at')->where('approval_status', 'approved')],
             'status' => ['required', Rule::enum(ClassStatus::class)],
             'platform' => ['nullable', Rule::enum(LivePlatform::class)],
             'meeting_url' => ['nullable', 'url', 'max:2048'],
             'recording_content_id' => ['nullable', 'integer', 'exists:course_content,id'],
         ], [
             'course_module_items_id.exists' => 'Choose a live or recorded class of this batch\'s course.',
+            'instructor_id.required' => 'Choose who teaches this class.',
         ]);
     }
 
@@ -126,7 +127,7 @@ class BatchClassController extends Controller
             'course_module_items_id' => $data['course_module_items_id'],
             'class_start_time' => $data['class_start_time'],
             'duration_minutes' => $data['duration_minutes'],
-            'instructor_id' => $data['instructor_id'] ?? $batch->instructor_id,
+            'instructor_id' => $data['instructor_id'],
             'status' => $data['status'],
         ];
     }

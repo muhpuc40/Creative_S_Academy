@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\Batch\BatchController;
 use App\Http\Controllers\Admin\Batch\BatchExamController;
 use App\Http\Controllers\Admin\Batch\CertificateController;
 use App\Http\Controllers\Admin\Batch\EnrollmentController;
+use App\Http\Controllers\Admin\Batch\InstructorFundController;
 use App\Http\Controllers\Admin\Batch\SubmissionController;
 use App\Models\Batch;
 use App\Models\Certificate;
@@ -24,6 +25,7 @@ Route::put('batches/{batch:code}', [BatchController::class, 'update'])->where('b
 Route::delete('batches/{batch:code}', [BatchController::class, 'destroy'])->where('batch', Batch::CODE_PATTERN)->name('admin.batches.destroy');
 
 // Everything inside a batch (managed from the details page)
+Route::post('batches/{batch:code}/settlements', [InstructorFundController::class, 'store'])->where('batch', Batch::CODE_PATTERN)->name('admin.batch-settlements.store'); // Instructor fund tab: Settle
 Route::post('batches/{batch:code}/classes', [BatchClassController::class, 'store'])->where('batch', Batch::CODE_PATTERN)->name('admin.batch-classes.store');
 Route::put('batch-classes/{schedule}', [BatchClassController::class, 'update'])->whereNumber('schedule')->name('admin.batch-classes.update');
 Route::patch('batch-classes/{schedule}/held', [BatchClassController::class, 'held'])->whereNumber('schedule')->name('admin.batch-classes.held');

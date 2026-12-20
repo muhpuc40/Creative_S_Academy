@@ -16,8 +16,11 @@ use App\Models\Course;
 use App\Models\CourseContent;
 use App\Models\EnrollmentResult;
 use App\Models\Instructor;
+use App\Models\InstructorFundEntry;
+use App\Models\InstructorSettlement;
 use App\Models\Student;
 use App\Services\Google\GoogleMeet;
+use App\Services\Payout\SettlementService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,7 +73,7 @@ class BatchController extends Controller
         return redirect()->route('admin.batches.show', $batch)->with('success', 'Batch created. Now add its class schedule.');
     }
 
-    public function show(Request $request, Batch $batch, GoogleMeet $meet): View
+    public function show(Request $request, Batch $batch, GoogleMeet $meet, SettlementService $settlements): View
     {
         $request->validate(['student' => ['nullable', 'string', 'max:100']]);
 
@@ -116,6 +119,15 @@ class BatchController extends Controller
                 'assignments' => $batch->assignments->where('status', '!=', AssignmentStatus::Draft)->count(),
                 'exams' => $batch->exams->where('status', '!=', ExamStatus::Cancelled)->count(),
             ],
+            // Instructor fund tab
+            'fund' => $fund = $settlements->fund($batch),
+            'fundTeachers' => $teachers = $settlements->classCounts($batch),
+            'fundSuggestion' => $settlements->suggest($fund['ready'], $teachers),
+            'settlements' => InstructorSettlement::where('batch_list_id', $batch->id)
+                ->with(['earnings.instructor:id,name', 'settledBy:id,name'])->latest()->latest('id')->get(),
+            'fundEntries' => InstructorFundEntry::where('batch_list_id', $batch->id)
+                ->with(['installment:id,title', 'orderItem:id,order_list_id', 'orderItem.order:id,order_no,student_id', 'orderItem.order.student:id,public_id,name'])
+                ->latest()->latest('id')->paginate(15, ['*'], 'fund_page')->fragment('fund'),
         ]);
     }
 

@@ -115,7 +115,7 @@ class BatchDemoSeeder extends Seeder
             if ($recorded) {
                 $batch->classes()->create([
                     'course_module_items_id' => $recorded->id, 'class_start_time' => $start->copy()->addDays($day += 1)->setTime(9, 0),
-                    'duration_minutes' => 60, 'status' => $start->copy()->addDays($day)->isPast() ? 'held' : 'scheduled',
+                    'duration_minutes' => 60, 'instructor_id' => $batch->instructor_id, 'status' => $start->copy()->addDays($day)->isPast() ? 'held' : 'scheduled',
                 ]);
             }
 

@@ -15,19 +15,20 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * The affiliate's commissions: one per course a referred student paid for (created when that
- * course's first payment is verified).
+ * The affiliate's commissions: one per verified payment of a course a referred student bought (a full
+ * payment, or each installment), made by PaymentShareService when the payment is verified.
  *
  * GET /api/v1/affiliate/earnings?period=today|7d|30d|all&status=...&page=1
- *   status: waiting | on_hold | ready | requested | paid | reversed (empty = all)
+ *   status: on_hold | ready | requested | paid (empty = all). "waiting" and "reversed" no longer
+ *   happen; they are still accepted (and match nothing) until the panel stops offering them.
  *   Cards follow the period only; the status filter narrows the table.
- * GET /api/v1/affiliate/earnings/{id}: one commission with its installments, calculation and timeline.
+ * GET /api/v1/affiliate/earnings/{id}: one commission with the course's installments, calculation and timeline.
  */
 class EarningController extends Controller
 {
     use ListsOwnData;
 
-    private const STATUSES = ['waiting', 'on_hold', 'ready', 'requested', 'paid', 'reversed'];
+    private const STATUSES = ['on_hold', 'ready', 'requested', 'paid', 'waiting', 'reversed'];
 
     public function index(Request $request, string $type): JsonResponse
     {
@@ -44,17 +45,20 @@ class EarningController extends Controller
             ->where('affiliate_id', $affiliate->id)
             ->when($since, fn ($q) => $q->where('created_at', '>=', $since));
 
-        $earned = fn () => $inPeriod()->where('status', '!=', CommissionStatus::Reversed);
+        $onHold = $this->sum($this->withStatus($inPeriod(), 'on_hold'));
         $summary = [
-            'sales' => $earned()->count(),
-            'total' => $this->sum($earned()),
-            'waiting' => $this->sum($this->withStatus($inPeriod(), 'waiting')) + $this->sum($this->withStatus($inPeriod(), 'on_hold')),
+            'sales' => $inPeriod()->distinct()->count('affiliate_conversion_id'),   // courses sold
+            'payments' => $inPeriod()->count(),
+            'total' => $this->sum($inPeriod()),
+            'on_hold' => $onHold,
+            'waiting' => $onHold,   // the panel's "Waiting" card (= on hold now)
             'ready' => $this->sum($this->withStatus($inPeriod(), 'ready')),
+            'requested' => $this->sum($this->withStatus($inPeriod(), 'requested')),
             'paid' => $this->sum($this->withStatus($inPeriod(), 'paid')),
         ];
 
         $rows = $this->withStatus($inPeriod(), $data['status'] ?? null)
-            ->with(['conversion.student:id,name,email', 'conversion.order:id,order_no', 'conversion.orderItem.course:id,title', 'conversion.orderItem.installments:id,order_item_id,status'])
+            ->with(['installment:id,title,sequence,amount', 'conversion.student:id,name,email', 'conversion.order:id,order_no', 'conversion.orderItem.course:id,title', 'conversion.orderItem.installments:id,order_item_id,status'])
             ->latest()->latest('id')
             ->paginate(self::PER_PAGE)
             ->through(fn (AffiliateCommission $c) => $this->row($c));
@@ -73,6 +77,7 @@ class EarningController extends Controller
 
         $item = AffiliateCommission::where('affiliate_id', $affiliate->id)
             ->with([
+                'installment:id,title,sequence,amount',
                 'payout:id,status,requested_at,paid_at,trx_id',
                 'conversion.student:id,name,email',
                 'conversion.order:id,order_no',
@@ -95,8 +100,9 @@ class EarningController extends Controller
                 'due' => $i->dueBeforeModule ? "Before \u{201C}{$i->dueBeforeModule->title}\u{201D}" : ($i->sequence <= 1 ? 'At enrollment' : 'Any time'),
                 'status' => $i->status->value, // unpaid | pending (being checked) | paid | cancelled
                 'paid_at' => $i->paid_at?->toIso8601String(),
+                'is_this' => $i->id === $item->order_item_installment_id,   // the payment this commission is from
             ])->values(),
-            'timeline' => $this->timeline($item, $installments),
+            'timeline' => $this->timeline($item),
         ]]);
     }
 
@@ -109,12 +115,14 @@ class EarningController extends Controller
 
         return [
             'id' => $commission->id,
-            'sold_at' => ($conversion?->converted_at ?? $commission->created_at)?->toIso8601String(),
+            'sold_at' => $commission->created_at?->toIso8601String(),   // when this payment was verified
             'order_no' => $conversion?->order?->order_no,
             'student' => $this->shortName($conversion?->student?->name),
             'email' => $conversion?->student?->email,
             'course' => $conversion?->orderItem?->course?->title,
-            'sale_amount' => (float) ($conversion?->sale_amount ?? $commission->base_amount),
+            'payment' => $commission->installment?->title,               // Full payment / Admission / 2nd installment
+            'sale_amount' => (float) $commission->base_amount,           // what the student paid in this payment
+            'course_price' => (float) ($conversion?->sale_amount ?? 0),
             'amount' => (float) $commission->amount,
             'rate_type' => $commission->rate_type->value,
             'rate_value' => (float) $commission->rate_value,
@@ -136,13 +144,12 @@ class EarningController extends Controller
     private function withStatus(Builder $query, ?string $status): Builder
     {
         return match ($status) {
-            'waiting' => $query->where('status', CommissionStatus::Pending),
+            'waiting', 'reversed' => $query->whereRaw('1 = 0'),   // no longer happen (see the class comment)
             'on_hold' => $query->where('status', CommissionStatus::Available)->where('available_at', '>', now()),
             'ready' => $query->where('status', CommissionStatus::Available)
                 ->where(fn ($q) => $q->whereNull('available_at')->orWhere('available_at', '<=', now())),
             'requested' => $query->where('status', CommissionStatus::Requested),
             'paid' => $query->where('status', CommissionStatus::Paid),
-            'reversed' => $query->where('status', CommissionStatus::Reversed),
             default => $query,
         };
     }
@@ -152,7 +159,7 @@ class EarningController extends Controller
         return round((float) $query->sum('amount'), 2);
     }
 
-    /** "10% of ৳12,000 = ৳1,200" / "Flat ৳500 per course" (capped at the price when the course costs less). */
+    /** "10% of ৳5,000 = ৳500": the rate applied to this payment. */
     private function calculation(AffiliateCommission $commission): string
     {
         $base = $this->taka((float) $commission->base_amount);
@@ -164,36 +171,26 @@ class EarningController extends Controller
             return "{$rate}% of {$base} = {$amount}";
         }
 
-        return (float) $commission->amount < (float) $commission->rate_value
-            ? "Flat {$this->taka((float) $commission->rate_value)} per course, capped at the course price {$base} = {$amount}"
-            : "Flat {$amount} per course";
+        return "Flat {$amount}";
     }
 
     /**
-     * sold -> fully paid -> ready -> (requested) -> paid, each with its date or null when still to come.
-     * "ready" has its expected date once known. A reversed commission ends with "reversed".
+     * payment verified -> ready -> (requested) -> paid, each with its date or null when still to come.
+     * "ready" has its expected date (verified + hold days).
      */
-    private function timeline(AffiliateCommission $commission, $installments): array
+    private function timeline(AffiliateCommission $commission): array
     {
-        $counted = $installments->where('status', '!=', InstallmentStatus::Cancelled);
-        $fullyPaid = $counted->isNotEmpty() && $counted->every(fn ($i) => $i->status === InstallmentStatus::Paid)
-            ? $counted->max('paid_at') : null;
         $status = $this->status($commission);
         $payout = $commission->payout;
 
         $steps = [
-            ['step' => 'sold', 'at' => ($commission->conversion?->converted_at ?? $commission->created_at)?->toIso8601String(), 'done' => true],
-            ['step' => 'fully_paid', 'at' => $fullyPaid?->toIso8601String(), 'done' => $fullyPaid !== null],
+            ['step' => 'sold', 'at' => $commission->created_at?->toIso8601String(), 'done' => true],
             ['step' => 'ready', 'at' => $commission->available_at?->toIso8601String(), 'done' => in_array($status, ['ready', 'requested', 'paid'], true)],
         ];
         if ($payout?->requested_at) {
             $steps[] = ['step' => 'requested', 'at' => $payout->requested_at->toIso8601String(), 'done' => true];
         }
         $steps[] = ['step' => 'paid', 'at' => ($commission->paid_at ?? $payout?->paid_at)?->toIso8601String(), 'done' => $status === 'paid', 'trx_id' => $status === 'paid' ? $payout?->trx_id : null];
-
-        if ($status === 'reversed') {
-            $steps = [$steps[0], ['step' => 'reversed', 'at' => $commission->updated_at?->toIso8601String(), 'done' => true]];
-        }
 
         return $steps;
     }
