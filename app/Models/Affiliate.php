@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\UserStatus;
 use App\Models\Concerns\HasAccount;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -44,5 +45,16 @@ class Affiliate extends Authenticatable
     public function isProfileComplete(): bool
     {
         return (bool) $this->profile?->isComplete();
+    }
+
+    /** One per verified payment of a course they sold. */
+    public function commissions(): HasMany
+    {
+        return $this->hasMany(AffiliateCommission::class);
+    }
+
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(AffiliatePayout::class);
     }
 }

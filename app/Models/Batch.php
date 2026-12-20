@@ -130,4 +130,10 @@ class Batch extends Model
 
         return $last === null || now()->startOfDay()->lte($last);
     }
+
+    /** The Instructor fund: the instructors' share of every verified payment for this batch. */
+    public function fundEntries(): HasMany
+    {
+        return $this->hasMany(InstructorFundEntry::class, 'batch_list_id');
+    }
 }

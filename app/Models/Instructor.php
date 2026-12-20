@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Models\Concerns\HasAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -62,5 +63,16 @@ class Instructor extends Authenticatable
     public function isProfileComplete(): bool
     {
         return filled($this->designation) && (bool) $this->profile?->isComplete();
+    }
+
+    /** Their shares of settlements (Instructor funds of their batches). */
+    public function earnings(): HasMany
+    {
+        return $this->hasMany(InstructorEarning::class);
+    }
+
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(InstructorPayout::class);
     }
 }

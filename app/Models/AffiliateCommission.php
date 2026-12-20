@@ -4,15 +4,14 @@ namespace App\Models;
 
 use App\Enums\AmountType;
 use App\Enums\CommissionStatus;
-use App\Enums\ConversionStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Commission earned from one conversion. The rate is COPIED from payout_settings (affiliate row) at the
- * time of the sale, so a later change to the program rate never touches commissions already
- * earned. Created alongside its conversion as "pending"; PaymentService flips it to "available"
- * once the student has fully paid for that course - see available_at's own comment.
+ * The affiliate's share of one verified payment for one course (a full payment or one installment):
+ * PaymentShareService makes it when the payment is verified. The rate is COPIED from payout_settings
+ * (affiliate row) at that moment, so a later change never touches commissions already earned.
+ * "available" with available_at in the future = on hold; after it = ready to be paid out.
  */
 class AffiliateCommission extends Model
 {
@@ -47,25 +46,29 @@ class AffiliateCommission extends Model
         return $this->belongsTo(AffiliatePayout::class, 'affiliate_payout_id');
     }
 
-    /** How the status reads to people (affiliate panel and admin), worked out from the stored status and dates. */
+    /** The due (full payment / installment) this was earned from. */
+    public function installment(): BelongsTo
+    {
+        return $this->belongsTo(OrderItemInstallment::class, 'order_item_installment_id');
+    }
+
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class);
+    }
+
+    /** How the status reads to people (affiliate panel and admin), worked out from the stored status and date. */
     public const DISPLAY_STATUSES = [
-        'waiting' => 'Waiting for full payment',
         'on_hold' => 'On hold',
         'ready' => 'Ready to pay',
         'requested' => 'Payout requested',
         'paid' => 'Paid',
-        'reversed' => 'Reversed',
     ];
 
-    /** waiting | on_hold | ready | requested | paid | reversed (keys of DISPLAY_STATUSES). Needs the conversion loaded. */
+    /** on_hold | ready | requested | paid (keys of DISPLAY_STATUSES). */
     public function displayStatus(): string
     {
-        if ($this->status === CommissionStatus::Reversed || $this->conversion?->status === ConversionStatus::Reversed) {
-            return 'reversed';
-        }
-
         return match ($this->status) {
-            CommissionStatus::Pending => 'waiting',
             CommissionStatus::Available => $this->available_at?->isFuture() ? 'on_hold' : 'ready',
             CommissionStatus::Requested => 'requested',
             CommissionStatus::Paid => 'paid',

@@ -5,9 +5,12 @@ namespace App\Models;
 use App\Enums\ConversionStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** A course sold through an affiliate: one row per order_item. Made when the enrollment is created. */
+/**
+ * A course sold through an affiliate: one row per order_item, made at its first verified payment (when the
+ * enrollment is created). It earns one commission per verified payment (AffiliateCommission).
+ */
 class AffiliateConversion extends Model
 {
     protected $table = 'affiliate_conversions';
@@ -47,9 +50,9 @@ class AffiliateConversion extends Model
         return $this->belongsTo(Student::class);
     }
 
-    /** @return HasOne<AffiliateCommission, $this> */
-    public function commission(): HasOne
+    /** One per verified payment of this course. */
+    public function commissions(): HasMany
     {
-        return $this->hasOne(AffiliateCommission::class, 'affiliate_conversion_id');
+        return $this->hasMany(AffiliateCommission::class, 'affiliate_conversion_id');
     }
 }

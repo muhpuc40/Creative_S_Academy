@@ -33,7 +33,19 @@ trait HasProfileDetails
         return $this->payout_method !== 'bank' || filled($this->payout_branch);
     }
 
-    public function idTypeLabel(): ?string
+    /** Where to send their money is filled in (method, provider, account, holder; branch for a bank). */
+    public function hasPayoutDetails(): bool
+    {
+        foreach (['payout_method', 'payout_provider', 'payout_account', 'payout_account_name'] as $field) {
+            if (blank($this->{$field})) {
+                return false;
+            }
+        }
+
+        return $this->payout_method !== 'bank' || filled($this->payout_branch);
+    }
+
+        public function idTypeLabel(): ?string
     {
         return self::ID_TYPES[$this->id_type] ?? null;
     }

@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Money sent to an affiliate for one or more "available" commissions.
- * requested -> approved -> paid (trx_id = reference of the money sent) | rejected.
- * Read-only for now (the Earnings page shows paid_at and trx_id); the payout flow comes later.
+ * An affiliate's payout request: all their ready commissions at the time they asked.
+ * requested -> paid (trx_id = reference of the money sent) | rejected (the money is theirs again).
+ * PayoutService makes and decides them.
  */
 class AffiliatePayout extends Model
 {
@@ -23,18 +23,36 @@ class AffiliatePayout extends Model
             'amount' => 'decimal:2',
             'status' => PayoutStatus::class,
             'requested_at' => 'datetime',
-            'approved_at' => 'datetime',
             'paid_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
+    /** Deleted accounts too: an open request can still be paid or rejected. */
     public function affiliate(): BelongsTo
     {
-        return $this->belongsTo(Affiliate::class);
+        return $this->belongsTo(Affiliate::class)->withTrashed();
     }
 
+    /** The money this payout covers. */
     public function commissions(): HasMany
     {
         return $this->hasMany(AffiliateCommission::class, 'affiliate_payout_id');
+    }
+
+    public function paidBy(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'paid_by');
+    }
+
+    public function rejectedBy(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'rejected_by');
+    }
+
+    /** The affiliate or instructor who asked. */
+    public function owner(): Affiliate
+    {
+        return $this->affiliate;
     }
 }
