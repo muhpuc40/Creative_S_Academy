@@ -16,8 +16,8 @@ return new class extends Migration {
             $table->string('user_type', 20)->unique();                         // affiliate | instructor
             $table->boolean('is_active')->default(true);                       // affiliate: program on / off; instructor: commission on / off
             $table->boolean('auto_approve')->default(false);                   // approve new sign-ups without an admin
-            $table->decimal('commission_percent', 5, 2)->default(0);           // share of the price the student pays
-            $table->unsignedSmallInteger('hold_days')->default(0);             // wait after the student fully paid, before it can be paid out
+            $table->decimal('commission_percent', 5, 2)->default(0);           // share of every verified payment (instructor: into the batch's Instructor fund)
+            $table->unsignedSmallInteger('hold_days')->default(0);             // wait after each verified payment (affiliate: before it is ready; instructor: before it can be settled)
             $table->decimal('min_payout_amount', 10, 2)->default(500);
             $table->unsignedTinyInteger('payout_day')->default(10);            // day of the month admin pays (1 to 28)
             $table->json('payout_methods');                                    // ["mfs", "bank", "cash"]: how they can be paid

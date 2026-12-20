@@ -13,7 +13,7 @@ return new class extends Migration {
             $table->foreignId('course_module_items_id')->constrained('course_module_items')->restrictOnDelete();
             $table->dateTime('class_start_time');
             $table->unsignedSmallInteger('duration_minutes')->default(90);
-            $table->foreignId('instructor_id')->nullable()->constrained('instructors')->nullOnDelete();
+            $table->foreignId('instructor_id')->constrained('instructors')->restrictOnDelete();    // who teaches it (required: the Instructor fund is shared by classes)
             $table->string('status', 20)->default('scheduled');   // scheduled | held | cancelled | rescheduled
             $table->timestamps();
             $table->softDeletes();
