@@ -31,7 +31,7 @@ class BatchClassController extends Controller
     {
         $data = $this->validated($request, $batch);
 
-        $schedule = $batch->classes()->create($this->classData($data, $batch));
+        $schedule = $batch->classes()->create($this->classData($data));
         $this->syncLiveInfo($schedule, $data);
 
         if ($this->isOn($schedule) && StudentNotifier::upcomingLive($schedule)) {
@@ -52,7 +52,7 @@ class BatchClassController extends Controller
         $wasOn = $this->isOn($schedule);
         $wasAt = $schedule->class_start_time->copy();
 
-        $schedule->update($this->classData($data, $batch));
+        $schedule->update($this->classData($data));
         $this->syncLiveInfo($schedule, $data);
 
         $schedule->load('item');
@@ -121,7 +121,7 @@ class BatchClassController extends Controller
         ]);
     }
 
-    private function classData(array $data, Batch $batch): array
+    private function classData(array $data): array
     {
         return [
             'course_module_items_id' => $data['course_module_items_id'],
