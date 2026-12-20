@@ -45,7 +45,7 @@ class PayoutController extends Controller
         $payout = $this->payouts->request($user, $request->input('amount'));
 
         return response()->json([
-            'message' => 'Payout requested. We will send ৳'.number_format((float) $payout->amount).' soon.',
+            'message' => 'Payout requested. We will send ৳'.number_format((float) $payout->amount, 2).' soon.',
             'data' => $this->row($payout),
             'summary' => $this->summary($user),
         ], 201);

@@ -146,7 +146,7 @@ class EarningController extends Controller
         return round((float) $query->sum('amount'), 2);
     }
 
-    /** "10% of ৳5,000 = ৳500": the rate applied to this payment. */
+    /** "10% of ৳5,000.00 = ৳500.00": the rate applied to this payment. */
     private function calculation(AffiliateCommission $commission): string
     {
         $base = $this->taka((float) $commission->base_amount);
@@ -170,8 +170,9 @@ class EarningController extends Controller
         ];
     }
 
+    /** Always 2 decimals, as stored (the panel and the admin show money the same way). */
     private function taka(float $amount): string
     {
-        return '৳' . number_format($amount, fmod($amount, 1.0) == 0.0 ? 0 : 2);
+        return '৳' . number_format($amount, 2);
     }
 }

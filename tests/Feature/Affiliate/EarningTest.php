@@ -108,7 +108,7 @@ class EarningTest extends TestCase
             ->assertJsonPath('data.timeline.1.done', false)
             ->assertJsonCount(2, 'data.timeline')
             ->assertJsonMissingPath('data.phone');
-        $this->assertSame('10% of ৳'.number_format((float) $dues[0]->amount).' = ৳'.number_format($first), $detail->json('data.calculation'));
+        $this->assertSame('10% of ৳'.number_format((float) $dues[0]->amount, 2).' = ৳'.number_format($first, 2), $detail->json('data.calculation'));
 
         // after the hold it is available (in the balance), even though the course is not fully paid
         $this->travel(8)->days();

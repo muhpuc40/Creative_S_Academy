@@ -125,7 +125,7 @@ class PayoutTest extends TestCase
         $this->api($this->affiliate, 'POST', '/payouts/details', ['payout_method' => 'mfs'])->assertNotFound();   // only on Complete profile
 
         // a round figure, at least the minimum, at most the balance
-        foreach (['abc' => 'Enter an amount.', 550 => 'multiple of ৳100', 400 => 'The smallest payout is ৳500.', 700 => 'at most ৳600'] as $amount => $error) {
+        foreach (['abc' => 'Enter an amount.', 550 => 'multiple of ৳100.00', 400 => 'The smallest payout is ৳500.00.', 700 => 'at most ৳600.00'] as $amount => $error) {
             $this->assertStringContainsString($error, $this->ask($this->affiliate, $amount)->assertUnprocessable()->json('errors.amount.0'));
         }
 
@@ -209,7 +209,7 @@ class PayoutTest extends TestCase
 
         $this->api($this->affiliate, 'GET')->assertJsonPath('summary.available', 913.5)->assertJsonPath('summary.max_request', 900)
             ->assertJsonPath('summary.reason', PayoutService::BELOW_MINIMUM)
-            ->assertJsonPath('summary.reason_text', 'You can ask for a payout once you have at least ৳1,000 available.');
+            ->assertJsonPath('summary.reason_text', 'You can ask for a payout once you have at least ৳1,000.00 available.');
         $this->ask($this->affiliate, 900)->assertUnprocessable();
 
         // money on hold isn't in the balance yet

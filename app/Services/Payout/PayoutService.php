@@ -144,7 +144,7 @@ class PayoutService
         return match ($reason) {
             self::OPEN_REQUEST => 'You already have a payout request waiting. You can ask again once it is paid, rejected or cancelled.',
             self::NO_DETAILS => 'Complete your profile with where we should send your money (payment details) first.',
-            default => 'You can ask for a payout once you have at least ৳'.number_format($this->minimum($user)).' available.',
+            default => 'You can ask for a payout once you have at least ৳'.number_format($this->minimum($user), 2).' available.',
         };
     }
 
@@ -187,9 +187,9 @@ class PayoutService
         $max = $this->round($available);
         $error = match (true) {
             ! is_numeric($amount) => 'Enter an amount.',
-            fmod((float) $amount, self::STEP) != 0.0 => 'The amount must be a round figure: a multiple of ৳'.self::STEP.' (e.g. ৳500, ৳1,200).',
-            (float) $amount < $this->minimum($user) => 'The smallest payout is ৳'.number_format($this->minimum($user)).'.',
-            (float) $amount > $max => 'You can ask for at most ৳'.number_format($max).' now.',
+            fmod((float) $amount, self::STEP) != 0.0 => 'The amount must be a round figure: a multiple of ৳'.number_format(self::STEP, 2).' (e.g. ৳500.00, ৳1,200.00).',
+            (float) $amount < $this->minimum($user) => 'The smallest payout is ৳'.number_format($this->minimum($user), 2).'.',
+            (float) $amount > $max => 'You can ask for at most ৳'.number_format($max, 2).' now.',
             default => null,
         };
         if ($error) {
