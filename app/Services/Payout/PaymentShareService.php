@@ -43,8 +43,8 @@ class PaymentShareService
         $this->instructorShare($due, $payment, $amount, round($amount - $affiliate, 2));
     }
 
-    /** $percent of $amount, worked out in whole paisa (half rounds up). */
-    private function percentOf(float $amount, float $percent): float
+    /** $percent of $amount, worked out in whole paisa (half rounds up). Also shows the affiliate dashboard's "You earn". */
+    public static function percentOf(float $amount, float $percent): float
     {
         return round(round($amount * 100) * $percent / 100) / 100;
     }
@@ -61,7 +61,7 @@ class PaymentShareService
             return 0.0;
         }
 
-        $share = $this->percentOf($amount, (float) $settings->commission_percent);
+        $share = self::percentOf($amount, (float) $settings->commission_percent);
         if ($share <= 0 || AffiliateCommission::where('order_item_installment_id', $due->id)->exists()) {
             return 0.0;
         }
@@ -88,7 +88,7 @@ class PaymentShareService
             return;
         }
 
-        $share = min($this->percentOf($amount, (float) $settings->commission_percent), $atMost);
+        $share = min(self::percentOf($amount, (float) $settings->commission_percent), $atMost);
         if ($share <= 0 || InstructorFundEntry::where('order_item_installment_id', $due->id)->exists()) {
             return;
         }

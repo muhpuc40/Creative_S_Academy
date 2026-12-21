@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AmountType;
+use App\Enums\CourseStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -65,6 +66,20 @@ class PaymentCombo extends Model
         return $query->where('is_active', true)
             ->where('ends_at', '>=', $now)
             ->where(fn(Builder $q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now));
+    }
+
+    /**
+     * What the public website lists: active() AND every course inside is still published and priced.
+     * A combo is never shown with a course that isn't itself buyable, since its price comes live
+     * from the courses' current prices. Used by the public combo API and the affiliate dashboard.
+     */
+    public function scopeOnSale(Builder $query): Builder
+    {
+        return $query->active()
+            ->whereDoesntHave('courses', function (Builder $q) {
+                $q->where(fn(Builder $qq) => $qq->where('status', '!=', CourseStatus::Published)->orWhere('is_active', false))
+                    ->orWhereDoesntHave('currentPrice');
+            });
     }
 
     public function isExpired(): bool

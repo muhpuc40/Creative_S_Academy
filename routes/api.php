@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Affiliate\CommissionRateController;
+use App\Http\Controllers\Api\Affiliate\ShareController;
 use App\Http\Controllers\Api\Affiliate\EarningController;
 use App\Http\Controllers\Api\Affiliate\ReferralController;
 use App\Http\Controllers\Api\AffiliateClickController;
@@ -113,6 +114,7 @@ Route::prefix('v1/{type}')->where(['type' => 'affiliate'])
     ->middleware(['auth:sanctum', EnsureUserType::class, TrackDeviceActivity::class])
     ->group(function () {
         Route::get('commission-rate', [CommissionRateController::class, 'show']);
+        Route::get('share', [ShareController::class, 'show'])->middleware('throttle:60,1,affiliate-share');
         Route::get('referrals', [ReferralController::class, 'index'])->middleware('throttle:60,1,affiliate-referrals');
         Route::get('earnings', [EarningController::class, 'index'])->middleware('throttle:60,1,affiliate-earnings');
         Route::get('earnings/{commission}', [EarningController::class, 'show'])->whereNumber('commission')->middleware('throttle:60,1,affiliate-earnings');

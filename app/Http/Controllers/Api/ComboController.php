@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\CourseStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Public\ComboCardResource;
 use App\Http\Resources\Public\ComboDetailResource;
@@ -44,19 +43,9 @@ class ComboController extends Controller
         return response()->json(['data' => (new ComboDetailResource($combo))->resolve()]);
     }
 
-    /**
-     * Admin turned it on, the deadline hasn't passed, it has started (if it has a start date) -
-     * AND every course inside it is still published and priced. A combo is never shown
-     * (or sold) with a course that isn't itself publicly buyable, since the price is always
-     * calculated live from the courses' current price.
-     */
+    /** A combo a student can buy right now (see PaymentCombo::scopeOnSale). */
     private function visible(): Builder
     {
-        return PaymentCombo::query()
-            ->active()
-            ->whereDoesntHave('courses', function (Builder $q) {
-                $q->where(fn(Builder $qq) => $qq->where('status', '!=', CourseStatus::Published)->orWhere('is_active', false))
-                    ->orWhereDoesntHave('currentPrice');
-            });
+        return PaymentCombo::query()->onSale();
     }
 }
