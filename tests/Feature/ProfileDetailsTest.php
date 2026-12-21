@@ -70,7 +70,6 @@ class ProfileDetailsTest extends TestCase
     private function instructorData(array $extra = []): array
     {
         return $this->shared($extra + [
-            'designation' => 'Senior Designer',
             'company' => 'Pixel Ltd.',
             'skills' => 'Illustrator, Figma',
             'experience_years' => 6,
@@ -126,7 +125,7 @@ class ProfileDetailsTest extends TestCase
         $this->assertSame(6, $profile->experience_years);
         $this->assertSame('Pixel Ltd.', $profile->company);
         $this->assertNull($profile->demo_url);                         // optional
-        $this->assertSame('Senior Designer', $this->instructor->designation);   // stays on instructors (students see it)
+        $this->assertNull($this->instructor->designation);             // the title is a Settings field: not needed here
         $this->assertSame(1, InstructorProfile::count());
 
         // saving again updates the same row
@@ -137,6 +136,18 @@ class ProfileDetailsTest extends TestCase
         $this->assertSame('Studio 2', $this->instructor->profile()->value('company'));
     }
 
+    public function test_the_profile_form_never_touches_the_instructors_title(): void
+    {
+        $this->instructor->update(['designation' => 'Senior Designer']);   // set in Settings > Profile
+
+        $this->api($this->instructor, 'POST', '/details', $this->instructorData(['designation' => 'Hacked title']))
+            ->assertOk()->assertJsonPath('complete', true)->assertJsonMissingPath('details.designation');
+
+        $this->assertSame('Senior Designer', $this->instructor->fresh()->designation);
+        $this->instructor->update(['designation' => null]);              // no title: the profile is still complete
+        $this->api($this->instructor, 'GET', '/me')->assertJsonPath('profile_complete', true);
+    }
+
     public function test_required_fields_and_rules(): void
     {
         $this->api($this->affiliate, 'POST', '/details', [])->assertUnprocessable()->assertJsonValidationErrors([
@@ -145,8 +156,8 @@ class ProfileDetailsTest extends TestCase
         ]);
 
         $this->api($this->instructor, 'POST', '/details', [])->assertUnprocessable()->assertJsonValidationErrors([
-            'designation', 'company', 'skills', 'experience_years', 'social_url', 'teach_subjects',
-        ])->assertJsonMissingValidationErrors(['portfolio_url', 'demo_url', 'work_plan']);
+            'company', 'skills', 'experience_years', 'social_url', 'teach_subjects',
+        ])->assertJsonMissingValidationErrors(['designation', 'portfolio_url', 'demo_url', 'work_plan']);
 
         // bank needs a branch; mobile banking must be one of the three; cash can't be chosen here
         $this->api($this->affiliate, 'POST', '/details', $this->affiliateData(['payout_method' => 'bank', 'payout_provider' => 'City Bank']))

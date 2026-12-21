@@ -59,10 +59,10 @@ class Instructor extends Authenticatable
         return $this->hasOne(InstructorProfile::class);
     }
 
-    /** Whether Settings > Complete profile is filled in (designation lives here, the rest on InstructorProfile). */
+    /** Whether the panel's profile page is filled in (all on InstructorProfile; the title is a Settings field, not part of it). */
     public function isProfileComplete(): bool
     {
-        return filled($this->designation) && (bool) $this->profile?->isComplete();
+        return (bool) $this->profile?->isComplete();
     }
 
     /** Their shares of settlements (Instructor funds of their batches). */

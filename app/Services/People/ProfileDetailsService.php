@@ -15,9 +15,9 @@ use Illuminate\Validation\Rule;
 /**
  * The "Complete profile" form of an affiliate or instructor (their panel's Settings): validation, saving and the
  * JSON the panel reads. Sign-up only asks name, email, phone and password (the account table); everything here
- * is saved on the profile table (affiliate_profiles / instructor_profiles), except an instructor's designation,
- * which stays on instructors (students see it). The ID scan is kept on the private disk; only its owner and admins
- * can open it.
+ * is saved on the profile table (affiliate_profiles / instructor_profiles). An instructor's title (designation)
+ * is not part of it: it lives on instructors and is edited only in the panel's Settings > Profile (AccountController).
+ * The ID scan is kept on the private disk; only its owner and admins can open it.
  */
 class ProfileDetailsService
 {
@@ -67,7 +67,6 @@ class ProfileDetailsService
         }
 
         return $rules + [
-            'designation' => ['required', 'string', 'max:120'],
             'company' => ['required', 'string', 'max:120'],
             'skills' => ['required', 'string', 'max:1000'],
             'experience_years' => ['required', 'integer', 'min:0', 'max:60'],
@@ -109,10 +108,6 @@ class ProfileDetailsService
             $profile->payout_branch = null;
         }
 
-        if ($user instanceof Instructor) {
-            $user->designation = $this->clean('designation', $data['designation'] ?? null);
-            $user->save();
-        }
         $this->saveWithIdDocument($profile, $idDocument, $user->userType());
     }
 
@@ -151,7 +146,7 @@ class ProfileDetailsService
         $own = $user instanceof Affiliate
             ? ['work_plan' => $profile->work_plan, 'promo_links' => $profile->promo_links ?? []]
             : [
-                'designation' => $user->designation, 'company' => $profile->company, 'skills' => $profile->skills,
+                'company' => $profile->company, 'skills' => $profile->skills,
                 'experience_years' => $profile->experience_years, 'social_url' => $profile->social_url,
                 'portfolio_url' => $profile->portfolio_url, 'teach_subjects' => $profile->teach_subjects, 'demo_url' => $profile->demo_url,
             ];
