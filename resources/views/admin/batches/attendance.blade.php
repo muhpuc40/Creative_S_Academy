@@ -6,13 +6,13 @@
     $filterLabels = ['all' => 'All', 'present' => 'Present', 'late' => 'Late', 'excused' => 'Excused', 'absent' => 'Absent'];
 @endphp
 <x-admin.layout :title="'Attendance: '.$title">
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-3">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 sm:flex-nowrap sm:gap-3">
+        <div class="contents min-w-0 sm:block">
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3">
                 <h1 class="text-2xl font-semibold text-slate-900">{{ $title }}</h1>
                 <x-admin.state-badge :status="$class->status" />
             </div>
-            <p class="mt-1 text-sm text-slate-500">
+            <p class="order-last mt-1 basis-full text-sm text-slate-500">
                 {{ $class->batch?->name }} · {{ $class->item?->module?->title }} · {{ $class->class_start_time->format('d M Y, h:i A') }} – {{ $class->endsAt()->format('h:i A') }}
                 @if ($class->instructor) · {{ $class->instructor->name }} @endif
             </p>
@@ -28,7 +28,7 @@
         <x-admin.alert type="info" class="mb-6">The class is on now. Students who join through the website are recorded automatically.</x-admin.alert>
     @endif
 
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 max-sm:[&>div]:gap-3 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&_p]:whitespace-normal">
         <x-admin.stat-card label="Present" :value="$counts['present']" icon="check-circle" :hint="'of '.$total.' '.str('student')->plural($total)" />
         <x-admin.stat-card label="Late" :value="$counts['late']" icon="clock" hint="joined 10+ minutes after the start" />
         <x-admin.stat-card label="Excused" :value="$counts['excused']" icon="shield" />
@@ -57,7 +57,7 @@
         @if ($students->isEmpty())
             <x-admin.empty-state icon="users" title="No students here" :message="$total ? 'Nobody matches this filter.' : 'No student is enrolled in this batch yet.'" />
         @else
-            <x-admin.table>
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head>
                     <th>Student</th>
                     <th>Joined</th>

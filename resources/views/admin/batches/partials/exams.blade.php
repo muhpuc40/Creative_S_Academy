@@ -10,19 +10,19 @@
         show(mode, action, form) { this.mode = mode; this.action = action; this.form = form; this.open = true; },
      }">
 
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-4 flex items-center justify-between gap-3 sm:flex-wrap">
         <p class="text-sm text-slate-500">An exam is linked to an exam item of the course. Publish the result when marking is done.</p>
-        <x-admin.button type="button" @click="show('add', '{{ route('admin.batch-exams.store', $batch) }}', {{ \Illuminate\Support\Js::from($empty) }})">
+        <x-admin.button type="button" class="shrink-0" @click="show('add', '{{ route('admin.batch-exams.store', $batch) }}', {{ \Illuminate\Support\Js::from($empty) }})">
             <x-admin.icon name="plus" class="size-4" /> Add exam
         </x-admin.button>
     </div>
 
-    <x-admin.card>
+    <x-admin.card class="max-sm:[&>div]:p-0">
         @if ($batch->exams->isEmpty())
             <x-admin.empty-state icon="check-circle" title="No exams yet"
                 :message="$examItems ? 'Add the first exam of this batch.' : 'This course has no exam items yet. Add them on the course curriculum first.'" />
         @else
-            <x-admin.table>
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head><th>Exam</th><th>Date</th><th>Duration</th><th>Marks</th><th>Paper</th><th>Result</th><th>Status</th><th class="text-right">Actions</th></x-slot:head>
                 @foreach ($batch->exams as $exam)
                     <tr>

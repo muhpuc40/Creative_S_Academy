@@ -34,20 +34,20 @@
         },
      }">
 
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-4 flex items-center justify-between gap-3 sm:flex-wrap">
         <p class="text-sm text-slate-500">Each row is one class. For a live class add the meeting link; mark it as held
             after the class.</p>
-        <x-admin.button type="button"
+        <x-admin.button type="button" class="shrink-0"
             @click="show('add', '{{ route('admin.batch-classes.store', $batch) }}', {{ \Illuminate\Support\Js::from($empty) }})">
             <x-admin.icon name="plus" class="size-4" /> Add class
         </x-admin.button>
     </div>
 
-    <x-admin.card>
+    <x-admin.card class="max-sm:[&>div]:p-0">
         @if ($batch->classes->isEmpty())
             <x-admin.empty-state icon="clock" title="No classes yet" :message="$classItems->isEmpty() ? 'This course has no live or recorded class items yet. Add them on the course curriculum first.' : 'Add the first class of this batch.'" />
         @else
-        <x-admin.table>
+        <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
             <x-slot:head>
                 <th>#</th>
                 <th>When</th>
@@ -174,7 +174,7 @@
                         @endif
                     </x-admin.select>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid gap-3 sm:grid-cols-2">
                         {{-- a recorded video opens for students at this time; a live class starts then --}}
                         <div>
                             <label for="class_start" class="mb-1.5 block text-sm font-medium text-slate-700"

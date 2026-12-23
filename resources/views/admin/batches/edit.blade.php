@@ -1,5 +1,5 @@
 <x-admin.layout title="Edit batch">
-    <x-admin.page-header title="Edit batch" :description="$batch->name.' · '.$batch->code">
+    <x-admin.page-header inline title="Edit batch" :description="$batch->name.' · '.$batch->code">
         <x-admin.button :href="route('admin.batches.show', $batch)" variant="secondary">
             <x-admin.icon name="arrow-left" class="size-4" /> Back to details
         </x-admin.button>

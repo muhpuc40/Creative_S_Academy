@@ -13,9 +13,9 @@
 @endphp
 <x-admin.layout :title="$work->title">
     <div x-data="{ open: false, action: '', form: {} }">
-        <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-3">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 sm:flex-nowrap sm:gap-3">
+            <div class="contents min-w-0 sm:block">
+                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3">
                     <h1 class="text-2xl font-semibold text-slate-900">{{ $work->title }}</h1>
                     <x-admin.badge color="indigo">{{ $isExam ? 'Exam' : 'Assignment' }}</x-admin.badge>
                     <x-admin.state-badge :status="$work->status" />
@@ -23,7 +23,7 @@
                         <x-admin.badge :color="$work->isResultPublished() ? 'green' : 'gray'">{{ $work->isResultPublished() ? 'Result published' : 'Result hidden' }}</x-admin.badge>
                     @endif
                 </div>
-                <p class="mt-1 text-sm text-slate-500">
+                <p class="order-last mt-1 basis-full text-sm text-slate-500">
                     {{ $work->batch?->name }} · {{ $work->item?->module?->title }} ·
                     @if ($isExam)
                         {{ $work->startsAt()->format('d M Y, h:i A') }} – {{ $work->endsAt()->format('h:i A') }}
@@ -43,7 +43,7 @@
         @endif
 
         {{-- at a glance --}}
-        <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 max-sm:[&>div]:gap-3 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&_p]:whitespace-normal">
             <x-admin.stat-card label="Students" :value="$counts['students']" icon="users" />
             <x-admin.stat-card :label="$isExam ? 'Answers' : 'Submitted'" :value="$counts['to_mark'] + $counts['graded']" icon="inbox"
                 :hint="! $isExam && $counts['late'] ? $counts['late'].' late' : null" />
@@ -110,7 +110,7 @@
             @if ($students->isEmpty())
                 <x-admin.empty-state icon="users" title="No students here" :message="$counts['students'] ? 'Nobody matches this filter.' : 'No student is enrolled in this batch yet.'" />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Student</th>
                         <th>Submitted</th>

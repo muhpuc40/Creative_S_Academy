@@ -22,7 +22,7 @@
         <x-admin.empty-state icon="users" :title="request()->filled('student') ? 'No student matches' : 'No students yet'"
             :message="request()->filled('student') ? null : 'Students show up here once their first payment is verified.'" />
     @else
-        <x-admin.table>
+        <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
             <x-slot:head>
                 <th>Student</th>
                 <th>Progress</th>

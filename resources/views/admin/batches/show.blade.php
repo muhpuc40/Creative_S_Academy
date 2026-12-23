@@ -11,11 +11,6 @@
             go(t) { this.tab = t; history.replaceState(null, '', '#' + t); try { sessionStorage.setItem('batchTab{{ $batch->id }}', t); } catch (e) {} },
          }">
 
-        <a href="{{ route('admin.batches.index') }}"
-            class="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
-            <x-admin.icon name="arrow-left" class="size-4" /> All batches
-        </a>
-
         {{-- header --}}
         <div
             class="mb-6 flex flex-col gap-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5 sm:flex-row sm:items-center sm:p-5">
@@ -73,9 +68,10 @@
             ];
         @endphp
         <div class="mb-6  border-b border-slate-200">
-            <nav class="-mb-px overflow-x-auto flex gap-6" aria-label="Batch sections">
+            <nav class="-mb-px overflow-x-auto flex gap-6 [scrollbar-width:none]" aria-label="Batch sections"
+                x-effect="const el = $el.querySelector(`[data-tab=${tab}]`); $nextTick(() => $el.scrollTo({ left: el.offsetLeft - $el.offsetLeft - 16 }))">
                 @foreach ($tabList as $key => [$label, $count])
-                    <button type="button" @click="go('{{ $key }}')"
+                    <button type="button" data-tab="{{ $key }}" @click="go('{{ $key }}')"
                         :class="tab === '{{ $key }}' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'"
                         class="flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-medium transition">
                         {{ $label }}

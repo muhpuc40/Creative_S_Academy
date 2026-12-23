@@ -18,20 +18,20 @@
         show(mode, action, form) { this.mode = mode; this.action = action; this.form = form; this.$dispatch('uploader-reset'); this.open = true; },
      }" @uploader-busy.window="uploading = $event.detail">
 
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-4 flex items-center justify-between gap-3 sm:flex-wrap">
         <p class="text-sm text-slate-500">Students see an assignment once it is Published. Closed assignments take no
             more submissions.</p>
-        <x-admin.button type="button"
+        <x-admin.button type="button" class="shrink-0"
             @click="show('add', '{{ route('admin.batch-assignments.store', $batch) }}', {{ \Illuminate\Support\Js::from($empty) }})">
             <x-admin.icon name="plus" class="size-4" /> Add assignment
         </x-admin.button>
     </div>
 
-    <x-admin.card>
+    <x-admin.card class="max-sm:[&>div]:p-0">
         @if ($batch->assignments->isEmpty())
             <x-admin.empty-state icon="file" title="No assignments yet" :message="$assignmentItems ? 'Add the first assignment of this batch.' : 'This course has no assignment items yet. Add them on the course curriculum first.'" />
         @else
-            <x-admin.table>
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head>
                     <th>Assignment</th>
                     <th>Assigned</th>

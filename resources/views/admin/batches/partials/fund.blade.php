@@ -47,7 +47,7 @@ splits it by classes taught (recorded classes already available + live classes h
         @if ($settlements->isEmpty())
             <x-admin.empty-state icon="send" title="Nothing shared yet" message="Each time you settle, it shows up here." />
         @else
-            <x-admin.table>
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head>
                     <th>Date</th>
                     <th>Instructors</th>
@@ -72,7 +72,7 @@ splits it by classes taught (recorded classes already available + live classes h
                             </ul>
                         </td>
                         <td>@if ($settlement->note)
-                        <p class="mt-1 text-xs text-slate-500">{{ $settlement->note }}</p> @endif
+                        <p class="mt-1 text-xs text-slate-500 max-sm:w-56 max-sm:whitespace-normal">{{ $settlement->note }}</p> @endif
                         </td>
                         <td class="whitespace-nowrap text-right font-medium text-slate-900">{{ $tk($settlement->total_amount) }}
                         </td>
@@ -151,7 +151,7 @@ splits it by classes taught (recorded classes already available + live classes h
         <x-admin.empty-state icon="wallet" title="No payments yet"
             message="Each verified payment of this batch adds the instructors' share here." />
     @else
-    <x-admin.table>
+    <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
         <x-slot:head>
             <th>Paid on</th>
             <th>Order</th>

@@ -1,5 +1,5 @@
 <x-admin.layout title="New batch">
-    <x-admin.page-header title="New batch" description="Basic information first. Classes, exams and assignments are added on the details page.">
+    <x-admin.page-header inline title="New batch" description="Basic information first. Classes, exams and assignments are added on the details page.">
         <x-admin.button :href="route('admin.batches.index')" variant="secondary">
             <x-admin.icon name="arrow-left" class="size-4" /> Back
         </x-admin.button>

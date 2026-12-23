@@ -8,7 +8,7 @@
         ->sortBy('class_start_time')->first();
 @endphp
 <div class="grid gap-6 lg:grid-cols-3">
-    <x-admin.card class="lg:col-span-2">
+    <x-admin.card class="max-sm:[&>div]:p-0 lg:col-span-2">
         <div class="border-b border-slate-100 px-5 py-4"><h3 class="font-semibold text-slate-900">Batch information</h3></div>
         <div class="px-5 py-2">
             <x-admin.info-list :items="[
@@ -27,7 +27,7 @@
     </x-admin.card>
 
     <div class="space-y-6">
-        <x-admin.card>
+        <x-admin.card class="max-sm:[&>div]:p-0">
             <div class="grid grid-cols-3 divide-x divide-slate-100 text-center">
                 <div class="px-3 py-5">
                     <p class="text-2xl font-semibold text-slate-900">{{ $held }}<span class="text-base font-normal text-slate-400">/{{ $batch->classes->count() }}</span></p>
@@ -44,7 +44,7 @@
             </div>
         </x-admin.card>
 
-        <x-admin.card>
+        <x-admin.card class="max-sm:[&>div]:p-0">
             <div class="px-5 py-4">
                 <h3 class="font-semibold text-slate-900">Next live class</h3>
                 @if ($nextClass)
