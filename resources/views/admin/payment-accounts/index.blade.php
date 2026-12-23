@@ -5,7 +5,7 @@
 @endphp
 <x-admin.layout title="Payment accounts">
     <div x-data="{ open: false, mode: 'add', action: '', form: {} }" @keydown.escape.window="open = false">
-        <x-admin.page-header title="Payment accounts"
+        <x-admin.page-header inline title="Payment accounts"
             description="Active accounts are shown to students, in this order, before they submit payment.">
             <x-admin.button type="button"
                 @click="mode = 'add'; action = '{{ route('admin.payment-accounts.store') }}'; form = {{ \Illuminate\Support\Js::from($blank) }}; open = true">
@@ -13,11 +13,11 @@
             </x-admin.button>
         </x-admin.page-header>
 
-        <x-admin.card>
+        <x-admin.card class="max-sm:[&>div]:p-0">
             @if ($accounts->isEmpty())
                 <x-admin.empty-state icon="wallet" title="No accounts yet" message="Add your bKash / Nagad number or bank account so students know where to pay." />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Order</th>
                         <th>Name</th>
