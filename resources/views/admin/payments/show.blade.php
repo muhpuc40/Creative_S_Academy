@@ -131,7 +131,8 @@
         'Email' => $invoice->emailed_at ? 'Sent ' . $invoice->emailed_at->format('d M Y, h:i A') : 'Not sent yet',
         'SMS' => $invoice->sms_sent_at ? 'Sent ' . $invoice->sms_sent_at->format('d M Y, h:i A') : 'Not sent yet',
     ]" />
-                    <x-admin.invoice-actions :invoice="$invoice" class="mt-4" />
+                    {{-- the three buttons share one line, a third each (they wrap only if the card is too narrow) --}}
+                    <x-admin.invoice-actions :invoice="$invoice" class="mt-4 [&>a]:flex-1 [&>a]:gap-1.5 [&>a]:px-2 [&>button]:flex-1 [&>button]:gap-1.5 [&>button]:px-2" />
                 </x-admin.card>
             @endif
 
