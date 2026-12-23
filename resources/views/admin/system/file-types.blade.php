@@ -8,7 +8,7 @@
             action: '{{ $failed ? old('_form_action', route('admin.file-types.store')) : route('admin.file-types.store') }}',
             form: {{ \Illuminate\Support\Js::from($seed) }}
          }">
-        <x-admin.page-header title="File types"
+        <x-admin.page-header inline title="File types"
             description="Formats allowed in the resource library, assignment files and email attachments. Changes work at once.">
             <x-admin.button type="button"
                 @click="mode = 'add'; action = '{{ route('admin.file-types.store') }}'; form = {{ \Illuminate\Support\Js::from($blank) }}; open = true">
@@ -20,7 +20,7 @@
             @if ($types->isEmpty())
                 <x-admin.empty-state icon="file" title="No file types" message="Nothing can be uploaded until you add one." />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Name</th>
                         <th>Extensions</th>
