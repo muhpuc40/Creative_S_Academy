@@ -8,14 +8,14 @@
 @endphp
 
 <x-admin.layout title="Server">
-        <x-admin.page-header title="Server Status" description="Live information about the machine that runs {{ config('app.name') }}. Updated at {{ now()->format('h:i:s A') }}.">
+        <x-admin.page-header inline title="Server Status" description="Live information about the machine that runs {{ config('app.name') }}. Updated at {{ now()->format('h:i:s A') }}.">
             <x-admin.button :href="route('admin.server.index')">
                 <x-admin.icon name="activity" class="size-4" /> Refresh
             </x-admin.button>
         </x-admin.page-header>
 
         {{-- top numbers --}}
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 max-sm:[&>div]:gap-3 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&_p]:whitespace-normal max-sm:[&_p.font-semibold]:text-xl">
             <x-admin.stat-card label="CPU load" :value="$sys['load_pct'] !== null ? $sys['load_pct'].' %' : 'N/A'" icon="activity"
                 :hint="($sys['threads'] ?? '?').' threads'" />
             <x-admin.stat-card label="Memory used" :value="$mem['percent'] !== null ? $mem['percent'].' %' : 'N/A'" icon="layers"
@@ -30,7 +30,7 @@
             <x-admin.alert type="error" class="mt-6">Database connection failed: {{ $db['error'] }}</x-admin.alert>
         @endunless
 
-        <div class="mt-8 grid gap-6 lg:grid-cols-2">
+        <div class="mt-8 grid grid-cols-1 gap-6 max-sm:mt-6 lg:grid-cols-2">
 
             <x-admin.card title="Server & System">
                 <x-admin.info-list :items="$info['server']" />
