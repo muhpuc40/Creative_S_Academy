@@ -20,8 +20,8 @@
             },
             get discount() { return Math.max(this.sum - this.final, 0) },
         }">
-        <x-admin.page-header title="New combo offer" description="Sell several courses together for one price.">
-            <x-admin.button :href="route('admin.combos.index')" variant="secondary">
+        <x-admin.page-header inline title="New combo offer" description="Sell several courses together for one price.">
+            <x-admin.button :href="route('admin.combos.index')" variant="secondary" class="max-sm:px-3">
                 <x-admin.icon name="arrow-left" class="size-4" /> Combo offers
             </x-admin.button>
         </x-admin.page-header>

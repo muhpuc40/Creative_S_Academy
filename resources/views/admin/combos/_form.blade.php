@@ -1,16 +1,16 @@
 {{-- Shared by create and edit. Needs: $combo, $courses (id, title, currentPrice loaded), $selected (ids already in the
 combo) --}}
-<div class="grid gap-6 lg:grid-cols-3">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
     <div class="space-y-6 lg:col-span-2">
         <x-admin.card title="Details">
             <div class="grid gap-5 sm:grid-cols-2">
-                <div class="sm:col-span-2">
+                <div>
                     <x-admin.input name="title" label="Title" x-model="form.title" placeholder="New Year Offer"
                         required />
                 </div>
-                <div class="sm:col-span-2">
+                <div>
                     <x-admin.input name="slug" label="Slug (link name)" :value="$combo->slug" placeholder="new-year-offer"
-                        hint="Leave empty to make it from the title. The website link is /combos/slug." />
+                        hint="Leave empty to make it from the title." />
                 </div>
                 <div class="sm:col-span-2">
                     <x-admin.textarea name="description" label="Description (optional)" x-model="form.description"
@@ -59,7 +59,7 @@ combo) --}}
                         <span class="flex items-center gap-3">
                             <input type="checkbox" name="course_ids[]" :value="course.id"
                                 x-model.number="form.course_ids"
-                                class="size-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600">
+                                class="size-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600">
                             <span x-text="course.title"></span>
                         </span>
                         <span class="whitespace-nowrap text-slate-500"
