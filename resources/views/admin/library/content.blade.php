@@ -1,29 +1,29 @@
 <x-admin.layout title="Upload content">
     <div x-data="{ open: false, mode: 'add', uploading: false, action: '{{ route('admin.library.content.store') }}', form: { name: '', url: '' } }"
          @uploader-busy.window="uploading = $event.detail">
-        <x-admin.page-header title="Content library" description="Videos and files that classes, exams and assignments show. One content can be reused in many items.">
+        <x-admin.page-header inline title="Content library" description="Videos and files that classes, exams and assignments show. One content can be reused in many items.">
             <x-admin.button type="button" @click="mode = 'add'; action = '{{ route('admin.library.content.store') }}'; form = { name: '', url: '' }; $dispatch('uploader-reset'); open = true">
                 <x-admin.icon name="upload" class="size-4" /> Upload content
             </x-admin.button>
         </x-admin.page-header>
 
 
-        <x-admin.card>
+        <x-admin.card class="max-sm:[&>div]:p-0">
             @if ($contents->isEmpty())
                 <x-admin.empty-state icon="video" title="No content yet" message="Upload a video or paste a link." />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head><th>Content</th><th>Link / file</th><th>Used in</th><th>Updated</th><th class="text-right">Actions</th></x-slot:head>
                     @foreach ($contents as $content)
                         <tr>
                             <td>
                                 <div class="flex items-center gap-3">
                                     @if ($content->thumbnail_url)
-                                        <img src="{{ $content->thumbnail_url }}" alt="" class="h-10 w-16 rounded object-cover ring-1 ring-slate-200">
+                                        <img src="{{ $content->thumbnail_url }}" alt="" class="h-10 w-16 rounded object-cover max-sm:shrink-0 ring-1 ring-slate-200">
                                     @else
-                                        <span class="flex h-10 w-16 items-center justify-center rounded bg-slate-100 text-slate-400"><x-admin.icon name="video" class="size-5" /></span>
+                                        <span class="flex h-10 w-16 items-center max-sm:shrink-0 justify-center rounded bg-slate-100 text-slate-400"><x-admin.icon name="video" class="size-5" /></span>
                                     @endif
-                                    <span class="font-medium text-slate-900">{{ $content->name }}</span>
+                                    <span class="font-medium text-slate-900 max-sm:min-w-36 max-sm:whitespace-normal">{{ $content->name }}</span>
                                 </div>
                             </td>
                             <td>

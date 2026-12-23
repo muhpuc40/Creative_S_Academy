@@ -2,7 +2,7 @@
     <div
         x-data="{ open: false, mode: 'add', uploading: false, action: '{{ route('admin.library.resources.store') }}', form: { name: '', url: '' } }"
         @uploader-busy.window="uploading = $event.detail">
-        <x-admin.page-header title="Resource library"
+        <x-admin.page-header inline title="Resource library"
             description="Slides, PDFs and other files students can use. One resource can be reused in many items.">
             <x-admin.button type="button"
                 @click="mode = 'add'; action = '{{ route('admin.library.resources.store') }}'; form = { name: '', url: '' }; $dispatch('uploader-reset'); open = true">
@@ -11,11 +11,11 @@
         </x-admin.page-header>
 
 
-        <x-admin.card>
+        <x-admin.card class="max-sm:[&>div]:p-0">
             @if ($resources->isEmpty())
                 <x-admin.empty-state icon="folder" title="No resources yet" message="Upload a file or paste a link." />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Resource</th>
                         <th>Link / file</th>
@@ -27,7 +27,7 @@
                         <tr>
                             <td>
                                 <div class="flex items-center gap-3">
-                                    <span class="font-medium text-slate-900">{{ $resource->name }}</span>
+                                    <span class="font-medium text-slate-900 max-sm:min-w-44 max-sm:whitespace-normal">{{ $resource->name }}</span>
                                 </div>
                             </td>
                             <td><a href="{{ $resource->file_url }}" target="_blank" rel="noopener"
