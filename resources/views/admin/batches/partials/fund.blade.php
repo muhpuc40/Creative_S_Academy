@@ -18,7 +18,7 @@ splits it by classes taught (recorded classes already available + live classes h
     ])->values();
 @endphp
 
-<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 max-sm:[&>div]:gap-2.5 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&_p]:whitespace-normal max-sm:[&_p.font-semibold]:text-lg max-sm:[&_p.font-semibold]:wrap-anywhere">
     <x-admin.stat-card compact label="Received" :value="$tk($fund['received'])" icon="wallet" :hint="$fund['payments'] . ' ' . str('payment')->plural($fund['payments'])" />
     <x-admin.stat-card compact label="On hold" :value="$tk($fund['on_hold'])" icon="clock" hint="Not ready yet" />
     <x-admin.stat-card compact label="Ready to share" :value="$tk($fund['ready'])" icon="check-circle"
