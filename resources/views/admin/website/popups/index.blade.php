@@ -24,7 +24,7 @@
 @endphp
 <x-admin.layout title="Popups">
     <div x-data="popupPage()" @keydown.escape.window="open = false; viewOpen = false">
-        <x-admin.page-header title="Popups"
+        <x-admin.page-header inline title="Popups"
             description="Popups of the website: what they show, on which pages, after how many seconds and how often.">
             <x-admin.button type="button"
                 @click="openForm('add', '{{ route('admin.website.popups.store') }}', {{ Js::from($blank) }})">
@@ -32,12 +32,12 @@
             </x-admin.button>
         </x-admin.page-header>
 
-        <x-admin.card>
+        <x-admin.card class="max-sm:[&>div]:p-0">
             @if ($popups->isEmpty())
                 <x-admin.empty-state icon="layers" title="No popups yet"
                     message="Add a modal (set How often to Once ever for a welcome popup) or a small corner image." />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Kind</th>
                         <th>Popup</th>
@@ -128,7 +128,7 @@
         {{-- View: everything about one popup, read only --}}
         <x-admin.dialog show="viewOpen" close="viewOpen = false" maxWidth="max-w-4xl"
             title="view.kind_label + ' popup'">
-            <div class="grid gap-6 lg:grid-cols-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <section>
                     <h3 class="mb-3 text-sm font-semibold text-slate-900">Content</h3>
                     <dl class="space-y-4 text-sm">
@@ -238,7 +238,7 @@
                     @endforeach
                 </fieldset>
 
-                <div class="grid gap-6 lg:grid-cols-2">
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     {{-- left: content --}}
                     <section class="space-y-4">
                         <h3 class="text-sm font-semibold text-slate-900">Content</h3>
