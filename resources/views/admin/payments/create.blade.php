@@ -9,7 +9,7 @@
     ];
 @endphp
 <x-admin.layout title="Record payment">
-    <x-admin.page-header title="Record payment"
+    <x-admin.page-header inline title="Record payment"
         description="Money you received for this order: cash at the office, or a transfer the student couldn't send in. It is approved at once.">
         <x-admin.back-button :fallback="route('admin.orders.show', $order)" />
     </x-admin.page-header>

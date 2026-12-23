@@ -6,14 +6,14 @@
     $order = $payment->order;
 @endphp
 <x-admin.layout title="Payment #{{ $payment->id }}">
-    {{-- header + actions --}}
-    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-3">
+    {{-- header + actions (on mobile: Back beside the title; a pending payment's three buttons get their own row) --}}
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 sm:flex-nowrap sm:gap-4">
+        <div class="contents min-w-0 sm:block">
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
                 <h1 class="text-2xl font-semibold text-slate-900">Payment #{{ $payment->id }}</h1>
                 <x-admin.badge :color="$color">{{ ucfirst($payment->status->value) }}</x-admin.badge>
             </div>
-            <p class="mt-1 text-sm text-slate-500">
+            <p @class(['mt-1 basis-full text-sm text-slate-500', 'order-last' => ! $pending])>
                 Submitted {{ $payment->created_at->format('d M Y, h:i A') }} by
                 {{ $payment->student?->name ?? 'a student' }}
                 for order <a href="{{ route('admin.orders.show', $order) }}"
@@ -21,7 +21,7 @@
             </p>
         </div>
 
-        <div class="flex shrink-0 flex-wrap gap-2">
+        <div @class(['flex shrink-0 flex-wrap gap-2', 'max-sm:mt-2 max-sm:w-full' => $pending])>
             <x-admin.back-button :fallback="route('admin.payments.index')" />
             @if ($pending)
                 <form method="POST" action="{{ route('admin.payments.verify', $payment) }}"
@@ -59,14 +59,14 @@
     @endif
 
     {{-- what to match against the statement --}}
-    <div class="mb-6 grid gap-4 sm:grid-cols-3">
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>div]:gap-3 max-sm:[&>div]:p-3 max-sm:[&>div:nth-child(2)]:order-last max-sm:[&>div:nth-child(2)]:col-span-2 max-sm:[&>div>span]:size-9 max-sm:[&_p]:whitespace-normal max-sm:[&_p]:break-words max-sm:[&_p.font-semibold]:text-xl">
         <x-admin.stat-card label="Amount" :value="$tk($payment->amount)" icon="credit-card" />
         <x-admin.stat-card label="TrxID" :value="$payment->trx_id ?? '—'" icon="file"
             :hint="$payment->method->value === 'cash' ? 'Cash payment' : null" />
         <x-admin.stat-card label="Paid with" :value="$method" icon="wallet" :hint="$payment->sender_account ? 'From ' . $payment->sender_account : null" />
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- main: the transaction, then what it pays for --}}
         <div class="space-y-6 lg:col-span-2">
             <x-admin.card title="Transaction">
@@ -91,7 +91,7 @@
             </x-admin.card>
 
             <x-admin.card title="What this payment covers" :padded="false">
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Course</th>
                         <th>Batch</th>

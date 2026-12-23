@@ -1,7 +1,7 @@
 {{-- Sales > Payments > Record payment, before the order is known: the student, then one of their unpaid orders. Needs: $student (or null), $orders (theirs, unpaid). --}}
 @php($tk = fn ($amount) => 'Tk '.number_format((float) $amount, (float) $amount == (int) $amount ? 0 : 2))
 <x-admin.layout title="Record payment">
-    <x-admin.page-header title="Record payment"
+    <x-admin.page-header inline title="Record payment"
         description="Money you received for a student's order: cash at the office, or a transfer they couldn't send in. It is approved at once.">
         <x-admin.back-button :fallback="route('admin.payments.index')" />
     </x-admin.page-header>
@@ -27,7 +27,7 @@
             @if ($orders->isEmpty())
                 <x-admin.empty-state icon="inbox" title="Nothing to pay" :message="$student->name.' has no order waiting for payment.'" />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Order</th>
                         <th>Courses</th>
@@ -40,7 +40,7 @@
                                 <p class="font-medium text-slate-900">{{ $unpaid->order_no }}</p>
                                 <x-admin.order-status :status="$unpaid->status" class="mt-1" />
                             </td>
-                            <td>{{ $unpaid->items->map(fn ($item) => $item->course?->title ?? 'Course removed')->join(', ') }}</td>
+                            <td class="max-sm:min-w-48 max-sm:whitespace-normal!">{{ $unpaid->items->map(fn ($item) => $item->course?->title ?? 'Course removed')->join(', ') }}</td>
                             <td class="whitespace-nowrap text-right font-medium text-slate-900">{{ $tk($unpaid->dueAmount()) }}</td>
                             <td class="text-right">
                                 <x-admin.button :href="route('admin.payments.create', ['order' => $unpaid->order_no])" size="sm">Record payment</x-admin.button>
