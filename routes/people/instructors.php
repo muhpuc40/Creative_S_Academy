@@ -3,9 +3,10 @@
 use App\Http\Controllers\Admin\People\Instructor\InstructorActionController;
 use App\Http\Controllers\Admin\People\Instructor\InstructorController;
 use App\Http\Controllers\Admin\People\Instructor\InstructorDetailsController;
+use App\Models\Batch;
 use Illuminate\Support\Facades\Route;
 
-// People > Instructors: the list, add one, an instructor's page (Profile / Action tabs);
+// People > Instructors: the list, add one, an instructor's page (Profile / Batches / Action tabs);
 // approve / reject a sign-up, suspend / reactivate an approved instructor.
 // An instructor is addressed by public_id, never the numeric id.
 Route::prefix('people/instructors')->name('admin.instructors.')->group(function () {
@@ -16,6 +17,8 @@ Route::prefix('people/instructors')->name('admin.instructors.')->group(function 
     Route::prefix('{instructor:public_id}')->whereUlid('instructor')->group(function () {
         Route::get('/', [InstructorController::class, 'show'])->name('show');                  // their page (Profile / Action)
         Route::get('id-document', [InstructorController::class, 'document'])->name('document'); // the ID scan (private file)
+        Route::get('batches/{batch:code}', [InstructorController::class, 'batch'])                    // Batches tab drawer
+            ->where('batch', Batch::CODE_PATTERN)->withoutScopedBindings()->name('batch');   // any batch: the service checks they teach in it
         Route::patch('details/{section}', [InstructorDetailsController::class, 'update'])                  // Profile tab edit dialogs
             ->whereIn('section', ['personal', 'payment', 'identity', 'professional'])->name('details');
         Route::patch('approve', [InstructorController::class, 'approve'])->name('approve');

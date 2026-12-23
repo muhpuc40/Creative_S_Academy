@@ -5,6 +5,7 @@
     // More tabs later: add [label, count or null] here and a matching partial below.
     $tabList = [
         'profile' => ['Profile', null],
+        'batches' => ['Batches', $teaching['summary']['batches']],
         'action' => ['Action', null],
     ];
 @endphp
@@ -51,6 +52,7 @@
         </div>
 
         <div x-show="tab === 'profile'" x-cloak>@include('admin.people.instructors.partials.profile')</div>
+        <div x-show="tab === 'batches'" x-cloak>@include('admin.people.instructors.partials.batches')</div>
         <div x-show="tab === 'action'" x-cloak>@include('admin.people.instructors.partials.action')</div>
     </div>
 </x-admin.layout>

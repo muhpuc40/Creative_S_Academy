@@ -6,10 +6,12 @@ use App\Enums\ApprovalStatus;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\People\InstructorRequest;
+use App\Models\Batch;
 use App\Models\Instructor;
 use App\Services\Notification\PanelNotifier;
 use App\Services\Notification\WelcomeService;
 use App\Services\People\AccountActions;
+use App\Services\People\InstructorTeachingService;
 use App\Support\Media;
 use App\Support\PrivateFile;
 use Illuminate\Http\RedirectResponse;
@@ -55,13 +57,27 @@ class InstructorController extends Controller
         ]);
     }
 
-    /** GET /people/instructors/{instructor} - their page: Profile (the Complete profile details) and Action tabs. */
-    public function show(Instructor $instructor): View
+    /** GET /people/instructors/{instructor} - their page: Profile, Batches (what they teach) and Action tabs. */
+    public function show(Instructor $instructor, InstructorTeachingService $teaching): View
     {
         return view('admin.people.instructors.show', [
             'instructor' => $instructor->load(['profile', 'approvedBy:id,name']),
+            'teaching' => $teaching->batches($instructor),
             'devices' => $instructor->devices()->active()->count(),
         ]);
+    }
+
+    /**
+     * GET /people/instructors/{instructor}/batches/{batch:code} - the Batches tab drawer: this instructor in one
+     * batch (their classes and their money from it). Only the drawer's HTML; 404 when they
+     * neither lead the batch nor taught a class in it.
+     */
+    public function batch(Instructor $instructor, Batch $batch, InstructorTeachingService $teaching): View
+    {
+        $data = $teaching->batch($instructor, $batch);
+        abort_if($data === null, 404);
+
+        return view('admin.people.instructors.partials.batch-drawer', ['instructor' => $instructor, ...$data]);
     }
 
     /** GET /people/instructors/{instructor}/id-document */
