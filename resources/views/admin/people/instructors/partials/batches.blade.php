@@ -18,7 +18,7 @@
             this.loading = false;
         },
      }">
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&>div:last-child]:col-span-2 max-sm:[&_p]:whitespace-normal">
         <x-admin.stat-card compact label="Batches" :value="$summary['batches']" icon="layers" hint="Lead or guest" />
         <x-admin.stat-card compact label="Running now" :value="$summary['running']" icon="activity" />
         <x-admin.stat-card compact label="Students taught" :value="$summary['students']" icon="users" hint="Different students" />
@@ -31,7 +31,7 @@
             <x-admin.empty-state icon="layers" title="No batches yet"
                 message="Batches they lead, or where they teach a class, show up here." />
         @else
-            <x-admin.table>
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head>
                     <th>Batch</th>
                     <th>Role</th>

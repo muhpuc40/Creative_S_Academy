@@ -51,7 +51,7 @@
         @if ($classes->isEmpty())
             <p class="px-5 py-4 text-slate-500">They lead this batch but no class is set for them yet.</p>
         @else
-            <x-admin.table>
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head><th>When</th><th>Class</th><th>Status</th><th class="text-right!">Attendance</th></x-slot:head>
                 @foreach ($classes as ['class' => $class, 'live' => $live, 'attendance' => $att])
                     <tr>
@@ -59,7 +59,7 @@
                             <p class="text-slate-900">{{ $class->class_start_time->format('d M Y') }}</p>
                             <p class="text-xs text-slate-500">{{ $class->class_start_time->format('h:i A') }} · {{ $class->duration_minutes }} min</p>
                         </td>
-                        <td>
+                        <td class="max-sm:min-w-52 max-sm:whitespace-normal!">
                             <p class="text-slate-900">{{ $class->item?->module?->title ?? '—' }}</p>
                             <p class="text-xs text-slate-500">
                                 {{ $class->item?->content?->name ?? \Illuminate\Support\Str::limit((string) $class->item?->objective, 40) ?: '—' }}
@@ -90,7 +90,7 @@
         @if ($earnings->isEmpty())
             <p class="px-5 py-4 text-slate-500">No settlement from this batch's Instructor fund has given them a share yet.</p>
         @else
-            <x-admin.table>
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head><th>Settled</th><th>Classes counted</th><th>Note</th><th class="text-right!">Amount</th></x-slot:head>
                 @foreach ($earnings as $earning)
                     <tr>
@@ -99,7 +99,7 @@
                             @if ($earning->settlement?->settledBy)<p class="text-xs text-slate-500">by {{ $earning->settlement->settledBy->name }}</p>@endif
                         </td>
                         <td class="whitespace-nowrap">{{ $earning->recorded_count }} recorded · {{ $earning->live_count }} live</td>
-                        <td class="text-slate-600">{{ $earning->settlement?->note ?? '—' }}</td>
+                        <td class="text-slate-600 max-sm:min-w-44 max-sm:whitespace-normal!">{{ $earning->settlement?->note ?? '—' }}</td>
                         <td class="whitespace-nowrap text-right tabular-nums font-medium text-slate-900">{{ $tk($earning->amount) }}</td>
                     </tr>
                 @endforeach

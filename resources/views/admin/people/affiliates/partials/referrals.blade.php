@@ -1,5 +1,5 @@
 {{-- Referrals tab: all-time numbers, the students who signed up through their link, then every link click. --}}
-<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&>div:last-child]:col-span-2 max-sm:[&_p]:whitespace-normal">
     <x-admin.stat-card compact label="Link clicks" :value="$referrals['clicks']" icon="link" />
     <x-admin.stat-card compact label="Visitors" :value="$referrals['visitors']" icon="eye" hint="Different people" />
     <x-admin.stat-card compact label="Sign-ups" :value="$referrals['signups']" icon="users" />
@@ -11,7 +11,7 @@
     @if ($signups->isEmpty())
         <x-admin.empty-state icon="users" title="No sign-ups yet" message="Students who register through this affiliate's link show up here." />
     @else
-        <x-admin.table>
+        <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
             <x-slot:head>
                 <th>Student</th>
                 <th>Came from</th>
@@ -36,7 +36,7 @@
                             <span class="text-slate-400">Deleted account</span>
                         @endif
                     </td>
-                    <td class="text-slate-500">{{ $click?->course?->title ?? ($click?->landing_path === '/' ? 'Home' : ($click?->landing_path ?? '—')) }}</td>
+                    <td class="text-slate-500 max-sm:min-w-52 max-sm:whitespace-normal!">{{ $click?->course?->title ?? ($click?->landing_path === '/' ? 'Home' : ($click?->landing_path ?? '—')) }}</td>
                     <td class="whitespace-nowrap text-slate-500">{{ $signup->created_at->format('d M Y') }}</td>
                     <td>
                         <x-admin.badge :color="$status[1]">{{ $status[0] }}</x-admin.badge>
@@ -58,7 +58,7 @@
     @if ($clickList->isEmpty())
         <x-admin.empty-state icon="link" title="No clicks yet" message="Every visit through this affiliate's link shows up here." />
     @else
-        <x-admin.table>
+        <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
             <x-slot:head>
                 <th>Time</th>
                 <th>Opened</th>
@@ -79,7 +79,7 @@
                         {{ $click->created_at->format('d M Y') }}
                         <p class="text-xs text-slate-400">{{ $click->created_at->format('h:i A') }}</p>
                     </td>
-                    <td>
+                    <td class="max-sm:min-w-52 max-sm:whitespace-normal!">
                         <span class="text-slate-700">{{ $page }}</span>
                         @if ($click->landing_path && $click->landing_path !== '/')
                             <p class="text-xs text-slate-400">{{ $click->landing_path }}</p>

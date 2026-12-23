@@ -1,5 +1,5 @@
 <x-admin.layout title="Add instructor">
-    <x-admin.page-header title="Add instructor" description="Approved at once. They get a welcome email and can sign in with this email or phone and password.">
+    <x-admin.page-header inline title="Add instructor" description="Approved at once. They get a welcome email and can sign in with this email or phone and password.">
         <x-admin.button :href="route('admin.instructors.index')" variant="secondary">
             <x-admin.icon name="arrow-left" class="size-4" /> Back
         </x-admin.button>
@@ -8,7 +8,7 @@
     <x-admin.card>
         <form method="POST" action="{{ route('admin.instructors.store') }}" enctype="multipart/form-data">
             @csrf
-            <div class="grid gap-6 md:grid-cols-[16rem_1fr]">
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-[16rem_1fr]">
                 @include('admin.people.partials.avatar-field', ['name' => old('name'), 'url' => null])
 
                 <div class="min-w-0 space-y-4">

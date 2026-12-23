@@ -8,7 +8,7 @@
     $tk = fn ($value) => 'Tk ' . number_format((float) $value, 2);
     $statusColors = ['on_hold' => 'blue', 'available' => 'green'];
 @endphp
-<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&>div:last-child]:col-span-2 max-sm:[&_p]:whitespace-normal max-sm:[&>div]:gap-2 max-sm:[&_p.font-semibold]:text-base">
     <x-admin.stat-card compact label="Sales" :value="$earnings['sales']" icon="credit-card" hint="Courses bought" />
     <x-admin.stat-card compact label="Total earned" :value="$tk($earnings['total'])" icon="wallet" />
     <x-admin.stat-card compact label="On hold" :value="$tk($earnings['on_hold'])" icon="clock" hint="Not ready yet" />
@@ -21,7 +21,7 @@
     @if ($commissions->isEmpty())
         <x-admin.empty-state icon="wallet" title="No commissions yet" message="A commission appears each time a payment from a student they referred is verified." />
     @else
-        <x-admin.table>
+        <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
             <x-slot:head>
                 <th>Paid on</th>
                 <th>Order</th>
@@ -55,7 +55,7 @@
                             <span class="text-slate-400">Deleted account</span>
                         @endif
                     </td>
-                    <td class="text-slate-700">{{ $conversion?->orderItem?->course?->title ?? '—' }}</td>
+                    <td class="text-slate-700 max-sm:min-w-52 max-sm:whitespace-normal!">{{ $conversion?->orderItem?->course?->title ?? '—' }}</td>
                     <td class="whitespace-nowrap text-right text-slate-500">
                         {{ $tk($commission->base_amount) }}
                         <p class="text-xs text-slate-400">{{ $commission->installment?->title }}</p>

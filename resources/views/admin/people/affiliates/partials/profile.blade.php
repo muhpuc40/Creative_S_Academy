@@ -7,7 +7,7 @@
 <div class="space-y-6">
     @include('admin.people.partials.profile-personal', ['user' => $affiliate, 'details' => $profile, 'editable' => true, 'wide' => true, 'extra' => ['Ref code' => $profile->ref_code]])
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         @include('admin.people.partials.profile-payment-identity', ['details' => $profile, 'documentUrl' => $documentUrl, 'editable' => true, 'cards' => ['identity']])
         @include('admin.people.partials.profile-payment-identity', ['details' => $profile, 'editable' => true, 'cards' => ['payment']])
     </div>

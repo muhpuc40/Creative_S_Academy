@@ -11,7 +11,7 @@
 ])>
     <div @class(['contents sm:block' => $inline])>
         @isset($badges)
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div @class(['flex flex-wrap items-center gap-x-3 gap-y-2', 'min-w-0 flex-1' => $inline])>
                 <h1 class="text-2xl font-semibold text-slate-900">{{ $title }}</h1>
                 <div class="flex flex-wrap items-center gap-2">{{ $badges }}</div>
             </div>

@@ -23,7 +23,7 @@
             go(t) { this.tab = t; history.replaceState(null, '', '#' + t); try { sessionStorage.setItem('affiliateTab{{ $affiliate->id }}', t); } catch (e) {} },
          }">
 
-        <x-admin.page-header :title="$affiliate->name" :description="$affiliate->email . ($affiliate->phone ? ' · ' . $affiliate->phone : '')">
+        <x-admin.page-header inline :title="$affiliate->name" :description="$affiliate->email . ($affiliate->phone ? ' · ' . $affiliate->phone : '')">
             <x-slot:badges>
                 <x-admin.badge :color="$color">{{ ucfirst($state) }}</x-admin.badge>
                 @if ($profile->isComplete())
@@ -38,9 +38,10 @@
         </x-admin.page-header>
 
         <div class="mb-6 border-b border-slate-200">
-            <nav class="-mb-px flex gap-6 overflow-x-auto" aria-label="Affiliate sections">
+            <nav class="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none]" aria-label="Affiliate sections"
+                x-effect="const el = $el.querySelector(`[data-tab=${tab}]`); $nextTick(() => $el.scrollTo({ left: el.offsetLeft - $el.offsetLeft - 16 }))">
                 @foreach ($tabList as $key => [$label, $count])
-                    <button type="button" @click="go('{{ $key }}')"
+                    <button type="button" data-tab="{{ $key }}" @click="go('{{ $key }}')"
                         :class="tab === '{{ $key }}' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'"
                         class="flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-medium transition">
                         {{ $label }}

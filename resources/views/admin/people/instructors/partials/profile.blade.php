@@ -12,14 +12,14 @@ then Professional across the full width (title and bio are the instructor's Sett
 <div class="space-y-6">
     @include('admin.people.partials.profile-personal', ['user' => $instructor, 'details' => $profile, 'editable' => true, 'wide' => true])
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         @include('admin.people.partials.profile-payment-identity', ['details' => $profile, 'documentUrl' => $documentUrl, 'editable' => true, 'cards' => ['identity']])
         @include('admin.people.partials.profile-payment-identity', ['details' => $profile, 'editable' => true, 'cards' => ['payment']])
     </div>
 
     <x-admin.card title="Professional">
         <x-slot:actions>@include('admin.people.partials.edit-button', ['section' => 'professional', 'label' => 'professional details'])</x-slot:actions>
-        <div class="grid gap-x-10 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-x-10 md:grid-cols-2">
             <x-admin.info-list :items="[
         'Title' => $instructor->designation,
         'Company' => $profile->company,

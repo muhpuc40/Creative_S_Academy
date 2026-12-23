@@ -1,12 +1,12 @@
 <x-admin.layout title="Instructors">
-    <x-admin.page-header title="Instructors"
+    <x-admin.page-header inline title="Instructors"
         :description="$pendingCount ? $pendingCount.' '.Str::plural('sign-up', $pendingCount).' waiting for your decision.' : 'Everyone who teaches: sign-ups and instructors you added.'">
         <x-admin.button :href="route('admin.instructors.create')"><x-admin.icon name="plus" class="size-4" /> Add instructor</x-admin.button>
     </x-admin.page-header>
 
-    <form method="GET" action="{{ route('admin.instructors.index') }}" class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_auto]">
+    <form method="GET" action="{{ route('admin.instructors.index') }}" class="mb-6 grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-[1fr_12rem_auto]">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by name, email or phone..."
-               class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+               class="col-span-2 block w-full sm:col-span-1 rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
 
         <select name="status" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
             <option value="">Any status</option>
@@ -30,7 +30,7 @@
                 :title="request()->hasAny(['q', 'status']) ? 'No instructor matches your filter' : 'No instructors yet'"
                 message="They show up here after they sign up in the instructor panel." />
         @else
-            <x-admin.table>
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head>
                     <th>Instructor</th>
                     <th>Phone</th>
