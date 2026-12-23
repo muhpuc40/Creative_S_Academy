@@ -5,16 +5,16 @@
     $tk = fn ($amount) => 'Tk '.number_format((float) $amount, (float) $amount == (int) $amount ? 0 : 2);
 @endphp
 <x-admin.layout title="Order {{ $order->order_no }}">
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-3">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 sm:flex-nowrap sm:gap-3">
+        <div class="contents min-w-0 sm:block">
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3">
                 <h1 class="text-2xl font-semibold text-slate-900">Order {{ $order->order_no }}</h1>
                 <x-admin.order-status :status="$order->status" />
                 @if ($order->combo)
                     <x-admin.badge color="indigo">Combo: {{ $order->combo->title }}</x-admin.badge>
                 @endif
             </div>
-            <p class="mt-1 text-sm text-slate-500">Placed {{ $order->created_at->format('d M Y, h:i A') }}</p>
+            <p class="order-last mt-1 basis-full text-sm text-slate-500">Placed {{ $order->created_at->format('d M Y, h:i A') }}</p>
         </div>
         <x-admin.back-button :fallback="route('admin.orders.index')" class="shrink-0" />
     </div>
@@ -27,18 +27,18 @@
     @endif
 
     {{-- money at a glance --}}
-    <div class="mb-6 grid gap-4 sm:grid-cols-3">
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>div]:gap-3 max-sm:[&>div]:p-3 max-sm:[&>div:first-child]:col-span-2 max-sm:[&>div>span]:size-9 max-sm:[&_p]:whitespace-normal max-sm:[&_p.font-semibold]:text-xl">
         <x-admin.stat-card label="Total" :value="$tk($order->total)" icon="credit-card" :hint="$order->items->count().' '.str('course')->plural($order->items->count())" />
         <x-admin.stat-card label="Paid" :value="$tk($order->paid_amount)" icon="check-circle" :hint="$order->completed_at ? 'Fully paid '.$order->completed_at->format('d M Y') : null" />
         <x-admin.stat-card label="Still due" :value="$tk(in_array($order->status->value, ['expired', 'cancelled']) ? 0 : $order->dueAmount())" icon="clock"
             :hint="in_array($order->status->value, ['expired', 'cancelled']) ? 'Order '.$order->status->value : null" />
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- main: courses + their dues, then payments --}}
         <div class="space-y-6 lg:col-span-2">
             @foreach ($order->items as $item)
-                <x-admin.card :title="$item->course?->title ?? 'Course removed'">
+                <x-admin.card :title="$item->course?->title ?? 'Course removed'" class="max-sm:[&>header]:flex-wrap max-sm:[&>header>div]:flex-wrap">
                     <x-slot:actions>
                         <x-admin.badge :color="$item->payment_plan->value === 'installment' ? 'blue' : 'gray'">
                             {{ $item->payment_plan->value === 'installment' ? 'Installments' : 'Full payment' }}
@@ -70,8 +70,8 @@
                         </p>
                     </div>
 
-                    <div class="overflow-hidden rounded-lg ring-1 ring-slate-200">
-                        <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <div class="overflow-x-auto rounded-lg ring-1 ring-slate-200">
+                        <table class="min-w-full divide-y divide-slate-200 text-sm max-sm:[&_td]:whitespace-nowrap max-sm:[&_td]:px-3 max-sm:[&_th]:whitespace-nowrap max-sm:[&_th]:px-3">
                             <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                                 <tr>
                                     <th class="px-4 py-2 font-semibold">Due</th>

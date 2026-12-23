@@ -10,7 +10,7 @@
     ];
 @endphp
 <x-admin.layout title="New order">
-    <x-admin.page-header title="New order"
+    <x-admin.page-header inline title="New order"
         description="Order for a student, priced exactly like their own checkout. No affiliate is credited. They get a message to pay it.">
         <x-admin.back-button :fallback="route('admin.orders.index')" />
     </x-admin.page-header>
