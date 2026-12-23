@@ -54,6 +54,10 @@
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fbbf24\" \"php artisan serve\" \"php artisan queue:work\" \"php artisan schedule:work\" \"npm run dev\" --names=server,queue,schedule,vite --kill-others"
         ],
+        "dev:lan": [
+            "Composer\\Config::disableProcessTimeout",
+            "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fbbf24\" \"php artisan serve --host=0.0.0.0 --port=8000\" \"php artisan queue:work\" \"php artisan schedule:work\" \"npx vite --mode lan\" --names=server,queue,schedule,vite --kill-others"
+        ],
         "test": [
             "@php artisan config:clear --ansi",
             "@php artisan test"
