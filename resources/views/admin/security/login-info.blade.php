@@ -21,12 +21,12 @@
 
         {{-- filters --}}
         <form method="GET" action="{{ route('admin.login-infos.index') }}"
-            class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_10rem_auto]">
+            class="mb-6 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-[1fr_12rem_10rem_auto]">
             <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by email, phone or IP..."
-                class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                class="col-span-3 sm:col-span-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
 
             <select name="user_type"
-                class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                class="block w-full rounded-lg border-0 bg-white px-2 sm:px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
                 <option value="">All user types</option>
                 @foreach ($types as $type)
                     <option value="{{ $type }}" @selected(request('user_type') === $type)>{{ ucfirst($type) }}</option>
@@ -34,7 +34,7 @@
             </select>
 
             <select name="status"
-                class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                class="block w-full rounded-lg border-0 bg-white px-2 sm:px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
                 <option value="">Any status</option>
                 @foreach ($statuses as $status)
                     <option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>
@@ -54,7 +54,7 @@
                 <x-admin.empty-state icon="activity" :title="request()->hasAny(['q', 'user_type', 'status']) ? 'No login matches your filter' : 'No login activity yet'"
                     message="Sign-ins, failed attempts and blocked logins are listed here." />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>#</th>
                         <th>Account</th>
@@ -144,12 +144,12 @@
         <x-admin.dialog show="userOpen" close="userOpen = false" title="'User details'" maxWidth="max-w-3xl">
             <template x-if="profile">
                 <div>
-                    <div class="grid gap-6 md:grid-cols-[18rem_1fr]">
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-[18rem_1fr]">
 
                         {{-- left: full body image & badges --}}
                         <div class="flex flex-col rounded-xl bg-slate-50 p-4 ring-1 ring-slate-900/5">
                             {{-- Image Box --}}
-                            <div class="w-full overflow-hidden rounded-lg bg-white ring-1 ring-slate-200">
+                            <div class="w-full overflow-hidden rounded-lg bg-white ring-1 ring-slate-200 max-sm:mx-auto max-sm:w-32">
                                 <template x-if="profile.avatar">
                                     <img :src="profile.avatar" alt="Profile Image"
                                         class="h-auto w-full aspect-square object-cover">
@@ -244,7 +244,7 @@
             </template>
 
             <template x-if="loc && loc.ok">
-                <div class="grid gap-6 md:grid-cols-2">
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
                     {{-- left: details --}}
                     <div class="min-w-0">
 
