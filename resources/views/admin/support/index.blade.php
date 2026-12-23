@@ -8,18 +8,18 @@
     <x-admin.page-header title="Support"
         description="Tickets from students, affiliates and instructors. Open = waiting for us, Answered = waiting for them." />
 
-    <form method="GET" action="{{ route('admin.support.index') }}" class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_11rem_11rem_auto]">
+    <form method="GET" action="{{ route('admin.support.index') }}" class="mb-6 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-[1fr_11rem_11rem_auto]">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by ticket no., subject, name, email or phone..."
-               class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+               class="col-span-3 block w-full sm:col-span-1 rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
 
-        <select name="status" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+        <select name="status" class="block w-full rounded-lg border-0 bg-white px-2 sm:px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
             <option value="">All statuses</option>
             @foreach (TicketStatus::cases() as $case)
                 <option value="{{ $case->value }}" @selected($status === $case)>{{ $case->label() }}</option>
             @endforeach
         </select>
 
-        <select name="who" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+        <select name="who" class="block w-full rounded-lg border-0 bg-white px-2 sm:px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
             <option value="">Everyone</option>
             @foreach (SupportTicketController::WHO as $value => $label)
                 <option value="{{ $value }}" @selected($who === $value)>{{ $label }}s</option>
@@ -40,7 +40,7 @@
                 :title="$filtered ? 'No ticket matches your filter' : 'No tickets yet'"
                 message="Tickets that students, affiliates and instructors open appear here." />
         @else
-            <x-admin.table>
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head>
                     <th>Ticket</th>
                     <th>Subject</th>

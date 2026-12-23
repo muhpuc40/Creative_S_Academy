@@ -17,13 +17,13 @@
     $size = fn (int $bytes) => $bytes >= 1048576 ? round($bytes / 1048576, 1).' MB' : max(1, round($bytes / 1024)).' KB';
 @endphp
 <x-admin.layout :title="$ticket->ticket_no">
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-3">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 sm:flex-nowrap sm:gap-3">
+        <div class="contents min-w-0 sm:block">
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3">
                 <h1 class="font-mono text-2xl font-semibold text-slate-900">{{ $ticket->ticket_no }}</h1>
                 <x-admin.badge :color="$statusColor">{{ $ticket->status->label() }}</x-admin.badge>
             </div>
-            <p class="mt-1 break-words text-sm text-slate-500">{{ $ticket->subject }}</p>
+            <p class="order-last mt-1 min-w-0 basis-full break-words text-sm text-slate-500">{{ $ticket->subject }}</p>
         </div>
         <x-admin.back-button :fallback="route('admin.support.index')" class="shrink-0" />
     </div>
@@ -32,14 +32,14 @@
         <x-admin.alert type="error" class="mb-6">{{ $errors->first() }}</x-admin.alert>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             <x-admin.card title="Conversation">
                 <div class="space-y-4">
                     @foreach ($ticket->messages as $message)
                         @php $mine = $message->byAdmin(); @endphp
                         <div class="flex {{ $mine ? 'justify-end' : 'justify-start' }}">
-                            <div class="max-w-[85%] rounded-2xl px-4 py-3 {{ $mine ? 'rounded-br-sm bg-indigo-50 ring-1 ring-indigo-100' : 'rounded-bl-sm bg-slate-50 ring-1 ring-slate-200' }}">
+                            <div class="max-w-[85%] rounded-2xl px-4 max-sm:max-w-[92%] py-3 {{ $mine ? 'rounded-br-sm bg-indigo-50 ring-1 ring-indigo-100' : 'rounded-bl-sm bg-slate-50 ring-1 ring-slate-200' }}">
                                 <p class="text-xs text-slate-500">
                                     <span class="font-medium text-slate-700">{{ $mine ? ($message->admin?->name ?? 'Removed admin') : ($user?->name ?? $who) }}</span>
                                     · {{ $message->created_at->format('d M Y, h:i A') }}
@@ -56,10 +56,10 @@
                                                     <img src="{{ $url }}" alt="{{ $file->original_name }}" class="h-24 w-32 object-cover" loading="lazy">
                                                 </a>
                                             @else
-                                                <a href="{{ $url }}" class="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-slate-200 hover:ring-indigo-400">
+                                                <a href="{{ $url }}" class="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs max-sm:max-w-full ring-1 ring-slate-200 hover:ring-indigo-400">
                                                     <x-admin.icon name="file" class="size-4 shrink-0 text-red-500" />
                                                     <span class="max-w-[12rem] truncate font-medium text-slate-700">{{ $file->original_name }}</span>
-                                                    <span class="text-slate-400">{{ $size($file->size) }}</span>
+                                                    <span class="shrink-0 text-slate-400">{{ $size($file->size) }}</span>
                                                 </a>
                                             @endif
                                         @endforeach
@@ -92,7 +92,7 @@
                                 <input type="file" name="attachments[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" class="sr-only"
                                     @change="files = [...$event.target.files].map(f => f.name)">
                             </label>
-                            <span class="ml-2 text-xs text-slate-500" x-text="files.length ? files.join(', ') : 'Up to {{ SupportService::MAX_FILES }} files: JPG, PNG, WEBP or PDF, 5 MB each'"></span>
+                            <span class="ml-2 text-xs text-slate-500 max-sm:mt-2 max-sm:ml-0 max-sm:block max-sm:break-words" x-text="files.length ? files.join(', ') : 'Up to {{ SupportService::MAX_FILES }} files: JPG, PNG, WEBP or PDF, 5 MB each'"></span>
                         </div>
 
                         <div class="flex justify-end">
