@@ -40,6 +40,21 @@
             overflow-y: auto !important;
         }
 
+        /* on mobile the toolbar takes several rows: the writing area gets the height that is left */
+        @media (max-width: 639px) {
+            .note-editor.note-frame.fullscreen {
+                display: flex;
+                flex-direction: column;
+                height: 100dvh !important;
+            }
+
+            .note-editor.note-frame.fullscreen .note-editing-area {
+                flex: 1 1 0;
+                height: auto !important;
+                min-height: 0;
+            }
+        }
+
         body.sf-summernote-fullscreen {
             overflow: hidden !important;
         }
