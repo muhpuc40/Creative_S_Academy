@@ -1,7 +1,7 @@
 {{-- Student reviews. Only approved ones count in the rating. --}}
 @php $counts = $course->reviews->groupBy(fn ($r) => $r->status->value)->map->count(); @endphp
 
-<x-admin.card>
+<x-admin.card class="max-sm:[&>div]:p-0">
     <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-4">
         <h3 class="mr-auto font-semibold text-slate-900">Reviews</h3>
         <x-admin.badge color="amber">{{ $counts['pending'] ?? 0 }} pending</x-admin.badge>
@@ -10,7 +10,7 @@
     </div>
 
     @forelse ($course->reviews->sortByDesc('id') as $review)
-        <div class="flex flex-wrap items-start gap-4 border-b border-slate-100 px-5 py-4 last:border-0">
+        <div class="flex flex-wrap items-start gap-x-4 gap-y-3 border-b border-slate-100 px-5 py-4 last:border-0">
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="font-medium text-slate-900">{{ $review->student?->name ?? 'Deleted student' }}</span>
@@ -20,7 +20,7 @@
                 </div>
                 @if ($review->comment) <p class="mt-1 whitespace-pre-line text-sm text-slate-600">{{ $review->comment }}</p> @endif
             </div>
-            <div class="flex shrink-0 items-center gap-1">
+            <div class="flex w-full shrink-0 items-center gap-1 sm:w-auto">
                 @foreach (['approved' => ['Approve', 'secondary'], 'rejected' => ['Reject', 'secondary']] as $status => [$label, $variant])
                     @if ($review->status->value !== $status)
                         <form method="POST" action="{{ route('admin.reviews.update', $review) }}">

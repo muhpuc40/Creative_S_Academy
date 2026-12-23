@@ -28,7 +28,7 @@
         <x-admin.card title="Details">
             <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                 <div><dt class="text-slate-500">Category</dt><dd class="mt-0.5 font-medium text-slate-900">{{ $course->category?->name ?? '—' }}</dd></div>
-                <div><dt class="text-slate-500">Slug</dt><dd class="mt-0.5 font-mono text-slate-900">{{ $course->slug }}</dd></div>
+                <div class="min-w-0"><dt class="text-slate-500">Slug</dt><dd class="mt-0.5 break-words font-mono text-slate-900">{{ $course->slug }}</dd></div>
                 <div><dt class="text-slate-500">Level</dt><dd class="mt-0.5 font-medium capitalize text-slate-900">{{ $course->level ?? '—' }}</dd></div>
                 <div><dt class="text-slate-500">Status</dt><dd class="mt-0.5"><x-admin.status-badge :status="$course->status" /></dd></div>
                 <div><dt class="text-slate-500">Active</dt><dd class="mt-0.5 font-medium text-slate-900">{{ $course->is_active ? 'Yes' : 'No' }}</dd></div>

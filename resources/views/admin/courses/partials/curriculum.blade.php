@@ -13,9 +13,9 @@
         show(kind, mode, action, form) { this.dlg = kind; this.mode = mode; this.action = action; this.form = form; },
      }">
 
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-4 flex items-center justify-between gap-3 sm:flex-wrap">
         <p class="text-sm text-slate-500">A stage groups modules. A module holds classes, exams and assignments.</p>
-        <x-admin.button type="button"
+        <x-admin.button type="button" class="shrink-0"
             @click="show('stage', 'add', '{{ route('admin.curricula.store', $course) }}', { title: '', description: '', milestone_value: 0, duration: '', sort_order: '', is_active: true })">
             <x-admin.icon name="plus" class="size-4" /> Add stage
         </x-admin.button>
@@ -37,7 +37,7 @@
                             @if ($stage->milestone_value) · milestone {{ $stage->milestone_value }} @endif
                         </p>
                     </div>
-                    <div class="flex items-center gap-1">
+                    <div class="flex w-full items-center gap-1 sm:w-auto">
                         <x-admin.button type="button" variant="secondary" size="sm"
                             @click="show('module', 'add', tpl.moduleStore.replace('__ID__', {{ $stage->id }}), { title: '', week: '', objective: '', milestone_value: 0, sort_order: '', is_active: true })">
                             <x-admin.icon name="plus" class="size-4" /> Module
@@ -82,7 +82,7 @@
                                         @endforeach
                                     </div> -->
                                 </div>
-                                <div class="flex items-center gap-1">
+                                <div class="flex w-full items-center gap-1 sm:w-auto">
                                     <x-admin.button type="button" variant="secondary" size="sm"
                                         @click="show('item', 'add', tpl.itemStore.replace('__ID__', {{ $module->id }}), { item_type: 'recorded', objective: '', course_content_id: '', course_resource_id: '', sort_order: '', is_active: true, is_preview: false })">
                                         <x-admin.icon name="plus" class="size-4" /> Item
@@ -102,7 +102,7 @@
 
                             @if ($module->items->isNotEmpty())
                                 <div class="mt-3 overflow-hidden rounded-lg ring-1 ring-slate-200">
-                                    <x-admin.table>
+                                    <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                                         <x-slot:head>
                                             <th>#</th><th>Type</th><th>Content</th><th>Resource</th><th>Order</th><th>Flags</th><th class="text-right">Actions</th>
                                         </x-slot:head>

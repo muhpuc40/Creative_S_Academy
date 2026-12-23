@@ -14,11 +14,11 @@
      }">
 
     {{-- ------------------------------------------------------------ current price | access & renewal --}}
-    <x-admin.card>
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-            <div>
-                <h3 class="font-semibold text-slate-900">Price</h3>
-                <p class="text-xs text-slate-500">Changing it saves a new price. Students who already enrolled keep what they bought.</p>
+    <x-admin.card class="max-sm:[&>div]:p-0">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 border-b border-slate-100 px-5 py-4">
+            <div class="contents sm:block">
+                <h3 class="min-w-0 flex-1 font-semibold text-slate-900">Price</h3>
+                <p class="order-last basis-full text-xs text-slate-500">Changing it saves a new price. Students who already enrolled keep what they bought.</p>
             </div>
             <x-admin.button type="button"
                 @click="open('price', 'add', '{{ route('admin.prices.store', $course) }}', {
@@ -78,11 +78,11 @@
 
     {{-- ------------------------------------------------------------ installments --}}
     @if ($currentPrice)
-        <x-admin.card>
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                <div>
-                    <h3 class="font-semibold text-slate-900">Installments</h3>
-                    <p class="text-xs text-slate-500">Empty = student pays the full price at enrollment. Percent is taken from the price after discount.</p>
+        <x-admin.card class="max-sm:[&>div]:p-0">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 border-b border-slate-100 px-5 py-4">
+                <div class="contents sm:block">
+                    <h3 class="min-w-0 flex-1 font-semibold text-slate-900">Installments</h3>
+                    <p class="order-last basis-full text-xs text-slate-500">Empty = student pays the full price at enrollment. Percent is taken from the price after discount.</p>
                 </div>
             <x-admin.button type="button" variant="secondary" size="sm"
                 @click="open('rule', 'add', '{{ route('admin.rules.store', $currentPrice) }}', { rule_name: '', course_modules_id: '', amount_type: 'percent', amount: '', sort_order: '', is_active: true })">
@@ -93,7 +93,7 @@
             @if ($rules->isEmpty())
                 <x-admin.empty-state icon="credit-card" title="Full payment only" message="Add installments if students may pay in parts." />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head><th>#</th><th>Name</th><th>Due</th><th>Amount</th><th>To pay</th><th></th></x-slot:head>
                     @foreach ($rules as $rule)
                         <tr>
@@ -135,9 +135,9 @@
     @endif
 
     {{-- ------------------------------------------------------------ history --}}
-    <x-admin.card>
+    <x-admin.card class="max-sm:[&>div]:p-0">
         <div class="border-b border-slate-100 px-5 py-4"><h3 class="font-semibold text-slate-900">Price history</h3></div>
-        <x-admin.table>
+        <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
             <x-slot:head><th>Date</th><th>Price</th><th>Discount</th><th>Final</th><th>Access</th><th>Renewal</th><th>Installments</th><th>Status</th></x-slot:head>
             @forelse ($priceHistory as $p)
                 <tr>

@@ -6,7 +6,7 @@
      }">
 
     {{-- ------------------------------------------------------------ outcomes --}}
-    <x-admin.card>
+    <x-admin.card class="max-sm:[&>div]:p-0">
         <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <h3 class="font-semibold text-slate-900">What students will learn</h3>
             <x-admin.button type="button" variant="secondary" size="sm"
@@ -34,7 +34,7 @@
     </x-admin.card>
 
     {{-- ------------------------------------------------------------ FAQ --}}
-    <x-admin.card>
+    <x-admin.card class="max-sm:[&>div]:p-0">
         <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <h3 class="font-semibold text-slate-900">FAQ</h3>
             <x-admin.button type="button" variant="secondary" size="sm"

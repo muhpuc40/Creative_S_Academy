@@ -1,5 +1,5 @@
 <x-admin.layout title="Edit course">
-    <x-admin.page-header title="Edit course" :description="$course->title">
+    <x-admin.page-header inline title="Edit course" :description="$course->title">
         <x-admin.button :href="route('admin.courses.show', $course)" variant="secondary">
             <x-admin.icon name="arrow-left" class="size-4" /> Back to details
         </x-admin.button>

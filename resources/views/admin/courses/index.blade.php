@@ -1,5 +1,5 @@
 <x-admin.layout title="Courses">
-    <x-admin.page-header title="Courses" description="All courses. Open one to manage its stages, price, installments and more.">
+    <x-admin.page-header inline title="Courses" description="All courses. Open one to manage its stages, price, installments and more.">
         <!-- <x-admin.button :href="route('admin.library.content.index')" variant="secondary">
             <x-admin.icon name="video" class="size-4" /> Upload content
         </x-admin.button>
@@ -12,18 +12,18 @@
     </x-admin.page-header>
 
     {{-- filters --}}
-    <form method="GET" action="{{ route('admin.courses.index') }}" class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_10rem_auto]">
+    <form method="GET" action="{{ route('admin.courses.index') }}" class="mb-6 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-[1fr_12rem_10rem_auto]">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by title..."
-               class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+               class="col-span-3 block w-full sm:col-span-1 rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
 
-        <select name="category" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+        <select name="category" class="block w-full rounded-lg border-0 bg-white px-2 sm:px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
             <option value="">All categories</option>
             @foreach ($categories as $category)
                 <option value="{{ $category->id }}" @selected((string) request('category') === (string) $category->id)>{{ $category->name }}</option>
             @endforeach
         </select>
 
-        <select name="status" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+        <select name="status" class="block w-full rounded-lg border-0 bg-white px-2 sm:px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
             <option value="">Any status</option>
             @foreach ($statuses as $status)
                 <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ ucfirst($status->value) }}</option>

@@ -1,5 +1,5 @@
 <x-admin.layout title="Create new course">
-    <x-admin.page-header title="Create new course"
+    <x-admin.page-header inline title="Create new course"
         description="Basic information first. Stages, price and the rest are added on the details page.">
         <x-admin.button :href="route('admin.courses.index')" variant="secondary">
             <x-admin.icon name="arrow-left" class="size-4" /> Back
