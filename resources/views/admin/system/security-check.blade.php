@@ -13,7 +13,7 @@
             checks: {{ \Illuminate\Support\Js::from(array_column($health, 'id')) }},
          })">
 
-        <x-admin.page-header title="Security at a glance"
+        <x-admin.page-header inline title="Security at a glance"
             description="Scan uploads for hidden scripts and forbidden files; risky files are quarantined for review.">
             <x-admin.button type="button" @click="scan()" x-bind:disabled="scanning">
                 <x-admin.icon name="shield" class="size-4" />
@@ -48,12 +48,12 @@
             <p class="mb-3 text-sm text-slate-500">Files the scan moved out of the uploads folders. Restore a false positive, or delete it for good.</p>
             <div id="quar-list" class="divide-y divide-slate-100">
                 @forelse ($quarantined as $q)
-                    <div id="quar-{{ $q->id }}" class="flex items-center justify-between gap-3 py-3">
-                        <div class="min-w-0">
-                            <p class="truncate font-medium text-slate-900">{{ $q->display_path }}</p>
-                            <p class="truncate text-xs text-slate-500">{{ $q->reason }} · {{ number_format($q->size / 1024, 1) }} KB · {{ $q->created_at->diffForHumans() }}</p>
+                    <div id="quar-{{ $q->id }}" class="flex items-center justify-between gap-3 py-3 max-sm:flex-wrap max-sm:gap-y-1">
+                        <div class="min-w-0 max-sm:basis-full">
+                            <p class="truncate font-medium text-slate-900 max-sm:break-all max-sm:whitespace-normal">{{ $q->display_path }}</p>
+                            <p class="truncate text-xs text-slate-500 max-sm:whitespace-normal">{{ $q->reason }} · {{ number_format($q->size / 1024, 1) }} KB · {{ $q->created_at->diffForHumans() }}</p>
                         </div>
-                        <div class="flex shrink-0 gap-2">
+                        <div class="flex shrink-0 gap-2 max-sm:-ml-2.5">
                             <button type="button" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
                                 @click="restore({{ $q->id }})">Restore</button>
                             <button type="button" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
@@ -120,10 +120,10 @@
                         {{-- live log --}}
                         <div class="mt-4 max-h-64 overflow-y-auto rounded-lg border border-slate-100 bg-slate-50/60 p-3 text-sm">
                             <template x-for="(entry, i) in log" :key="i">
-                                <div class="flex items-start justify-between gap-3 border-b border-slate-100 py-1.5 last:border-0">
-                                    <div class="flex items-start gap-2">
+                                <div class="flex items-start justify-between gap-3 border-b border-slate-100 py-1.5 last:border-0 max-sm:flex-wrap max-sm:gap-y-1">
+                                    <div class="flex min-w-0 items-start gap-2">
                                         <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="logDot(entry.type)"></span>
-                                        <span :class="logClass(entry.type)" x-text="entry.text"></span>
+                                        <span class="min-w-0 [overflow-wrap:anywhere]" :class="logClass(entry.type)" x-text="entry.text"></span>
                                     </div>
                                     <template x-if="entry.finding">
                                         <div class="flex shrink-0 gap-1">
