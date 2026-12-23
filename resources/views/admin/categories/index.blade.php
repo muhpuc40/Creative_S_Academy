@@ -1,6 +1,6 @@
 <x-admin.layout title="Course categories">
     <div x-data="{ open: false, mode: 'add', action: '', form: {} }" @keydown.escape.window="open = false">
-        <x-admin.page-header title="Course categories"
+        <x-admin.page-header inline title="Course categories"
             description="Group courses, for example Web Development or Design.">
             <x-admin.button type="button"
                 @click="mode = 'add'; action = '{{ route('admin.categories.store') }}'; form = { name: '', slug: '', icon: '', description: '' }; open = true">
@@ -9,11 +9,11 @@
         </x-admin.page-header>
 
 
-        <x-admin.card>
+        <x-admin.card class="max-sm:[&>div]:p-0">
             @if ($categories->isEmpty())
                 <x-admin.empty-state icon="tag" title="No categories yet" message="Add one before creating a course." />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Name</th>
                         <th>Slug</th>
@@ -27,7 +27,7 @@
                             <td>
                                 <p class="font-medium text-slate-900">{{ $category->name }}</p>
                                 @if ($category->description)
-                                <p class="max-w-md truncate text-xs text-slate-500">{{ $category->description }}</p> @endif
+                                <p class="max-w-md truncate text-xs max-sm:max-w-52 text-slate-500">{{ $category->description }}</p> @endif
                             </td>
                             <td class="text-slate-500">{{ $category->slug }}</td>
                             <td>{{ $category->courses_count }}</td>
