@@ -68,10 +68,6 @@
                             @endif
                         </td>
                         <td class="whitespace-nowrap text-right">
-                            <a href="{{ route('admin.instructors.show', $instructor) }}" class="inline-block rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
-                               title="View details" aria-label="View details">
-                                <x-admin.icon name="eye" class="size-4" />
-                            </a>
                             @if ($state === 'pending')
                                 <form method="POST" action="{{ route('admin.instructors.approve', $instructor) }}" class="inline"
                                       onsubmit="return confirm('Approve this instructor? They get a welcome email.')">

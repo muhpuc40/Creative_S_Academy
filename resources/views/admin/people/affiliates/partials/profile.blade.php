@@ -15,7 +15,7 @@
     <x-admin.card title="Affiliate work plan">
         <x-slot:actions>@include('admin.people.partials.edit-button', ['section' => 'work', 'label' => 'work plan and links'])</x-slot:actions>
         @if ($profile->work_plan)
-            <p class="whitespace-pre-line text-sm leading-6 text-slate-700">{{ $profile->work_plan }}</p>
+            <p class="text-sm leading-6 text-slate-700">{!! nl2br(e($profile->work_plan)) !!}</p>
         @else
             <p class="text-sm text-slate-500">Not filled in yet.</p>
         @endif

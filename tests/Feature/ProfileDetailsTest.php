@@ -308,4 +308,63 @@ class ProfileDetailsTest extends TestCase
 
         $this->patch(route('admin.affiliates.show', $this->affiliate).'/details/other', [])->assertNotFound();
     }
+
+    public function test_the_admin_edits_an_instructors_profile_cards_and_account(): void
+    {
+        $admin = Admin::create(['name' => 'Minhaj', 'email' => 'admin@test.local', 'phone' => '01700000000', 'password' => 'secret123', 'status' => 'active']);
+        $this->withoutMiddleware([ValidateCsrfToken::class, EnsureAdminIsActive::class]);
+        $this->actingAs($admin, 'web');
+        $url = fn (string $section) => route('admin.instructors.details', [$this->instructor, $section]);
+        $page = route('admin.instructors.show', $this->instructor);
+
+        // the list has no eye icon (the name opens the page); the page has the Profile and Action tabs
+        $this->get(route('admin.instructors.index'))->assertOk()->assertSee($page)->assertDontSee('View details');
+        $this->get($page)->assertOk()->assertSee('Edit personal details')->assertSee('Edit payment receiving')
+            ->assertSee('Edit identity')->assertSee('Edit professional details')->assertSee($url('professional'))
+            ->assertSee('Instructor sign-up')->assertSee('Reset password')->assertSee(route('admin.instructors.account.force-logout', $this->instructor));
+
+        // no profile row yet: the first edit creates it
+        $this->assertSame(0, InstructorProfile::count());
+        $this->patch($url('personal'), ['_section' => 'personal', 'name' => 'Nadia Islam', 'email' => 'NADIA.I@example.com', 'phone' => '01812345670', 'address' => ' Agrabad ', 'district' => 'Chattogram'])
+            ->assertRedirect($page.'#profile')->assertSessionHas('success');
+        $this->instructor->refresh();
+        $this->assertSame(['Nadia Islam', 'nadia.i@example.com', 'Agrabad'], [$this->instructor->name, $this->instructor->email, $this->instructor->profile->address]);
+        $this->assertSame(1, InstructorProfile::count());
+
+        // professional: title and bio go on the instructor, the rest on the profile; empty clears; bad links are refused
+        $this->patch($url('professional'), ['_section' => 'professional', 'designation' => 'Senior Designer', 'bio' => 'Ten years in design.',
+            'company' => 'Pixel Ltd.', 'experience_years' => '6', 'skills' => 'Figma', 'teach_subjects' => 'UI design', 'social_url' => 'https://linkedin.com/in/nadia'])
+            ->assertSessionHasNoErrors();
+        $this->instructor->refresh();
+        $this->assertSame(['Senior Designer', 'Ten years in design.', 'Pixel Ltd.', 6, null], [
+            $this->instructor->designation, $this->instructor->bio, $this->instructor->profile->company, $this->instructor->profile->experience_years, $this->instructor->profile->portfolio_url,
+        ]);
+        $this->get($page)->assertSee('Senior Designer')->assertSee('linkedin.com/in/nadia')->assertSee('6 years');
+        $this->patch($url('professional'), ['_section' => 'professional', 'social_url' => 'linkedin.com/nadia', 'experience_years' => '99'])
+            ->assertSessionHasErrors(['social_url', 'experience_years']);
+        $this->patch($url('professional'), ['_section' => 'professional', 'designation' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($this->instructor->fresh()->designation);
+
+        // payment + identity use the same rules as an affiliate's
+        $this->patch($url('payment'), ['_section' => 'payment', 'payout_method' => 'mfs', 'payout_provider' => 'Upay', 'payout_account' => '01812345670', 'payout_account_name' => 'Nadia'])
+            ->assertSessionHasErrors('payout_provider');
+        $this->patch($url('payment'), ['_section' => 'payment', 'payout_method' => 'mfs', 'payout_provider' => 'bKash', 'payout_account' => '01812345670', 'payout_account_name' => 'Nadia'])
+            ->assertSessionHasNoErrors();
+        $this->patch($url('identity'), ['_section' => 'identity', 'id_type' => 'nid', 'id_number' => '1990123', 'id_document' => UploadedFile::fake()->image('a.jpg')])->assertSessionHasNoErrors();
+        $this->assertStringStartsWith('id-documents/instructor/', $this->instructor->profile()->value('id_documents'));
+        $this->get(route('admin.instructors.document', $this->instructor))->assertOk();
+        $this->patch($page.'/details/work', [])->assertNotFound();
+
+        // Action tab: the login account
+        $this->instructor->createToken('panel');
+        $this->post(route('admin.instructors.account.logout', $this->instructor))->assertSessionHas('success');
+        $this->assertSame(0, $this->instructor->tokens()->count());
+        $this->patch(route('admin.instructors.account.suspend', $this->instructor))->assertSessionHas('success');
+        $this->get($page)->assertSee('This account is suspended');
+        $this->patch(route('admin.instructors.account.reactivate', $this->instructor))->assertSessionHas('success');
+        $this->assertTrue($this->instructor->fresh()->isActive());
+        $this->put(route('admin.instructors.account.password', $this->instructor), ['password' => 'short'])->assertSessionHasErrors('password', null, 'password');
+        $this->put(route('admin.instructors.account.password', $this->instructor), ['password' => 'NewPass123'])->assertSessionHas('success');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPass123', $this->instructor->fresh()->password));
+    }
 }

@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Admin\People\Affiliate;
 
+use App\Http\Controllers\Admin\People\Concerns\EditsProfileCards;
 use App\Http\Controllers\Controller;
 use App\Models\Affiliate;
 use App\Models\AffiliateProfile;
 use App\Services\People\ProfileDetailsService;
-use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * The edit dialogs on an affiliate's Profile tab: the admin corrects one card at a time.
@@ -21,6 +20,8 @@ use Illuminate\Validation\Rule;
  */
 class AffiliateDetailsController extends Controller
 {
+    use EditsProfileCards;   // personal, payment, identity (the same for instructors)
+
     public function __construct(private ProfileDetailsService $details) {}
 
     /** PATCH /people/affiliates/{affiliate}/details/{section} */
@@ -30,74 +31,14 @@ class AffiliateDetailsController extends Controller
         abort_unless($profile, 404);
 
         match ($section) {
-            'personal' => $this->personal($request, $affiliate, $profile),
-            'payment' => $this->payment($request, $profile),
-            'identity' => $this->identity($request, $profile),
+            'personal' => $this->savePersonal($request, $affiliate, $profile),
+            'payment' => $this->savePayment($request, $profile),
+            'identity' => $this->saveIdentity($request, $profile, 'affiliate'),
             'work' => $this->work($request, $profile),
         };
 
         return redirect()->to(route('admin.affiliates.show', $affiliate).'#profile')
             ->with('success', 'Saved.');
-    }
-
-    private function personal(Request $request, Affiliate $affiliate, AffiliateProfile $profile): void
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('affiliates', 'email')->ignore($affiliate->id)],
-            'phone' => ['required', 'regex:/^01[3-9]\d{8}$/', Rule::unique('affiliates', 'phone')->ignore($affiliate->id)],
-            'address' => ['nullable', 'string', 'max:500'],
-            'district' => ['nullable', 'string', 'max:60'],
-            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'remove_avatar' => ['nullable', 'boolean'],
-        ], ['phone.regex' => 'Enter an 11-digit mobile number starting with 01.']);
-
-        $oldAvatar = $affiliate->avatar;
-        $affiliate->fill(['name' => trim($data['name']), 'email' => strtolower(trim($data['email'])), 'phone' => $data['phone']]);
-        if ($request->hasFile('avatar')) {
-            $affiliate->avatar = Media::store($request->file('avatar'), 'avatars');
-        } elseif ($request->boolean('remove_avatar')) {
-            $affiliate->avatar = null;
-        }
-        $affiliate->save();
-        if ($affiliate->avatar !== $oldAvatar) {
-            Media::delete($oldAvatar); // only after the new one is saved
-        }
-
-        $profile->update(['address' => $data['address'] ?? null, 'district' => $data['district'] ?? null]);
-    }
-
-    private function payment(Request $request, AffiliateProfile $profile): void
-    {
-        $method = $request->input('payout_method');
-        $data = $request->validate([
-            'payout_method' => ['nullable', Rule::in(['mfs', 'bank'])],
-            'payout_provider' => ['required_with:payout_method', 'nullable', 'string', 'max:60', Rule::when($method === 'mfs', [Rule::in(AffiliateProfile::MFS_PROVIDERS)])],
-            'payout_account' => ['required_with:payout_method', 'nullable', 'string', 'max:60'],
-            'payout_account_name' => ['required_with:payout_method', 'nullable', 'string', 'max:120'],
-            'payout_branch' => ['required_if:payout_method,bank', 'nullable', 'string', 'max:100'],
-        ], $this->details->messages());
-
-        $profile->update(filled($data['payout_method'] ?? null) ? [
-            'payout_method' => $data['payout_method'],
-            'payout_provider' => trim($data['payout_provider']),
-            'payout_account' => trim($data['payout_account']),
-            'payout_account_name' => trim($data['payout_account_name']),
-            'payout_branch' => $data['payout_method'] === 'bank' ? trim($data['payout_branch']) : null,
-        ] : array_fill_keys(['payout_method', 'payout_provider', 'payout_account', 'payout_account_name', 'payout_branch'], null));
-    }
-
-    private function identity(Request $request, AffiliateProfile $profile): void
-    {
-        $data = $request->validate([
-            'id_type' => ['nullable', Rule::in(array_keys(AffiliateProfile::ID_TYPES))],
-            'id_number' => ['nullable', 'string', 'max:30'],
-            'id_document' => ['nullable', 'file', 'mimes:'.implode(',', ProfileDetailsService::ID_FILE_TYPES), 'max:'.ProfileDetailsService::ID_FILE_KB],
-        ], $this->details->messages());
-
-        $profile->id_type = $data['id_type'] ?? null;
-        $profile->id_number = filled($data['id_number'] ?? null) ? trim($data['id_number']) : null;
-        $this->details->saveWithIdDocument($profile, $request->file('id_document'), 'affiliate');
     }
 
     private function work(Request $request, AffiliateProfile $profile): void

@@ -2,59 +2,55 @@
     $profile = $instructor->profile ?? new \App\Models\InstructorProfile();
     $state = $instructor->status === \App\Enums\UserStatus::Suspended ? 'suspended' : $instructor->approval_status->value;
     $color = ['pending' => 'amber', 'approved' => 'green', 'rejected' => 'red', 'suspended' => 'gray'][$state];
-    $link = fn (?string $url) => $url
-        ? new \Illuminate\Support\HtmlString('<a href="'.e($url).'" target="_blank" rel="noopener noreferrer" class="break-all text-indigo-600 hover:underline">'.e(preg_replace('#^https?://(www\.)?#', '', $url)).'</a>')
-        : null;
+    // More tabs later: add [label, count or null] here and a matching partial below.
+    $tabList = [
+        'profile' => ['Profile', null],
+        'action' => ['Action', null],
+    ];
 @endphp
 <x-admin.layout :title="$instructor->name">
-    <x-admin.page-header :title="$instructor->name" :description="$instructor->email . ($instructor->phone ? ' · ' . $instructor->phone : '')">
-        <x-admin.button :href="route('admin.instructors.index')" variant="secondary">
-            <x-admin.icon name="arrow-left" class="size-4" /> Back
-        </x-admin.button>
-        @if ($instructor->approval_status === \App\Enums\ApprovalStatus::Pending)
-            <form method="POST" action="{{ route('admin.instructors.reject', $instructor) }}" onsubmit="return confirm('Reject this instructor?')">
-                @csrf @method('PATCH')
-                <x-admin.button type="submit" variant="secondary">Reject</x-admin.button>
-            </form>
-            <form method="POST" action="{{ route('admin.instructors.approve', $instructor) }}" onsubmit="return confirm('Approve this instructor?')">
-                @csrf @method('PATCH')
-                <x-admin.button type="submit"><x-admin.icon name="check" class="size-4" /> Approve</x-admin.button>
-            </form>
-        @endif
-    </x-admin.page-header>
+    <div x-data="{
+            tab: 'profile',
+            edit: {{ \Illuminate\Support\Js::from($errors->any() ? old('_section') : null) }},   // which Profile card's edit dialog is open
+            tabs: {{ \Illuminate\Support\Js::from(array_keys($tabList)) }},
+            init() {
+                let t = location.hash.slice(1);
+                if (! this.tabs.includes(t)) { try { t = sessionStorage.getItem('instructorTab{{ $instructor->id }}'); } catch (e) { t = null; } }
+                this.tab = this.edit ? 'profile' : (this.tabs.includes(t) ? t : 'profile');
+            },
+            go(t) { this.tab = t; history.replaceState(null, '', '#' + t); try { sessionStorage.setItem('instructorTab{{ $instructor->id }}', t); } catch (e) {} },
+         }">
 
-    <div class="mb-6 flex flex-wrap items-center gap-2">
-        <x-admin.badge :color="$color">{{ ucfirst($state) }}</x-admin.badge>
-        @if ($instructor->isProfileComplete())
-            <x-admin.badge color="green">Profile complete</x-admin.badge>
-        @else
-            <x-admin.badge color="amber">Incomplete profile</x-admin.badge>
-        @endif
-    </div>
+        <x-admin.page-header :title="$instructor->name" :description="$instructor->email . ($instructor->phone ? ' · ' . $instructor->phone : '')">
+            <x-slot:badges>
+                <x-admin.badge :color="$color">{{ ucfirst($state) }}</x-admin.badge>
+                @if ($instructor->isProfileComplete())
+                    <x-admin.badge color="green">Profile complete</x-admin.badge>
+                @else
+                    <x-admin.badge color="amber">Incomplete profile</x-admin.badge>
+                @endif
+            </x-slot:badges>
+            <x-admin.button :href="route('admin.instructors.index')" variant="secondary">
+                <x-admin.icon name="arrow-left" class="size-4" /> Back
+            </x-admin.button>
+        </x-admin.page-header>
 
-    <div class="grid gap-6 lg:grid-cols-2">
-        <div class="space-y-6">
-            @include('admin.people.partials.profile-personal', ['user' => $instructor, 'details' => $profile])
-
-            <x-admin.card title="Professional">
-                <x-admin.info-list :items="[
-                    'Profession / position' => $instructor->designation,
-                    'Company / organization' => $profile->company,
-                    'Experience' => $profile->experience_years === null ? null : $profile->experience_years . ' ' . \Illuminate\Support\Str::plural('year', $profile->experience_years),
-                    'Social profile' => $link($profile->social_url),
-                    'Portfolio' => $link($profile->portfolio_url),
-                    'Teaching demo' => $link($profile->demo_url),
-                ]" />
-
-                @foreach (['Professional skills' => $profile->skills, 'Can teach' => $profile->teach_subjects, 'Bio' => $instructor->bio] as $label => $text)
-                    <h3 class="mt-5 text-sm font-semibold text-slate-900">{{ $label }}</h3>
-                    <p class="mt-1 whitespace-pre-line text-sm leading-6 {{ $text ? 'text-slate-700' : 'text-slate-500' }}">{{ $text ?: 'Not filled in yet.' }}</p>
+        <div class="mb-6 border-b border-slate-200">
+            <nav class="-mb-px flex gap-6 overflow-x-auto" aria-label="Instructor sections">
+                @foreach ($tabList as $key => [$label, $count])
+                    <button type="button" @click="go('{{ $key }}')"
+                        :class="tab === '{{ $key }}' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'"
+                        class="flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-medium transition">
+                        {{ $label }}
+                        @if ($count !== null)
+                            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ $count }}</span>
+                        @endif
+                    </button>
                 @endforeach
-            </x-admin.card>
+            </nav>
         </div>
 
-        <div class="space-y-6">
-            @include('admin.people.partials.profile-payment-identity', ['details' => $profile, 'documentUrl' => route('admin.instructors.document', $instructor)])
-        </div>
+        <div x-show="tab === 'profile'" x-cloak>@include('admin.people.instructors.partials.profile')</div>
+        <div x-show="tab === 'action'" x-cloak>@include('admin.people.instructors.partials.action')</div>
     </div>
 </x-admin.layout>

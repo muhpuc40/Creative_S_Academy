@@ -55,10 +55,13 @@ class InstructorController extends Controller
         ]);
     }
 
-    /** GET /people/instructors/{instructor} - the Complete profile details (personal, professional, payment, identity). */
+    /** GET /people/instructors/{instructor} - their page: Profile (the Complete profile details) and Action tabs. */
     public function show(Instructor $instructor): View
     {
-        return view('admin.people.instructors.show', ['instructor' => $instructor->load('profile')]);
+        return view('admin.people.instructors.show', [
+            'instructor' => $instructor->load(['profile', 'approvedBy:id,name']),
+            'devices' => $instructor->devices()->active()->count(),
+        ]);
     }
 
     /** GET /people/instructors/{instructor}/id-document */
