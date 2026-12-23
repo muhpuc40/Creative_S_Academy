@@ -10,9 +10,9 @@
         @include('certificates._styles')
     @endpush
 
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-3">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 sm:flex-nowrap sm:gap-3">
+        <div class="contents min-w-0 sm:block">
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3">
                 <h1 class="font-mono text-2xl font-semibold text-slate-900">{{ $certificate->certificate_no }}</h1>
                 @if ($rejected)
                     <x-admin.badge color="red">Rejected</x-admin.badge>
@@ -20,7 +20,7 @@
                     <x-admin.badge color="green">Issued {{ $certificate->issued_at->format('d M Y') }}</x-admin.badge>
                 @endif
             </div>
-            <p class="mt-1 text-sm text-slate-500">{{ $d['name'] }} · {{ $d['course'] }} · Batch {{ $d['batch'] }}</p>
+            <p class="order-last mt-1 basis-full text-sm text-slate-500">{{ $d['name'] }} · {{ $d['course'] }} · Batch {{ $d['batch'] }}</p>
         </div>
         <x-admin.back-button :fallback="route('admin.certificates.index')" class="shrink-0" />
     </div>
@@ -39,11 +39,11 @@
         <x-admin.alert type="error" class="mb-6">{{ $errors->first() }}</x-admin.alert>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
-            <x-admin.card title="Certificate">
+            <x-admin.card title="Certificate" class="max-sm:[&>header]:flex-wrap max-sm:[&>header>div]:w-full">
                 <x-slot:actions>
-                    <x-admin.certificate-actions :certificate="$certificate" reject />
+                    <x-admin.certificate-actions :certificate="$certificate" reject :class="$rejected ? '' : 'max-sm:grid max-sm:w-full max-sm:grid-cols-2'" />
                 </x-slot:actions>
                 {{-- the real certificate, scaled to the card's width --}}
                 <div x-data="{ scale: 1 }" x-init="
