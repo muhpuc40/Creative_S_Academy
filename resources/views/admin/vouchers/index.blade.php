@@ -1,15 +1,15 @@
 <x-admin.layout title="Vouchers">
     <div x-data="{ open: false, form: { code: '', title: '', amount_type: 'flat', amount: '', expires_at: '', note: '', notify: true } }"
          @keydown.escape.window="open = false">
-        <x-admin.page-header title="Vouchers" description="A one-time discount code for one student.">
+        <x-admin.page-header inline title="Vouchers" description="A one-time discount code for one student.">
             <x-admin.button type="button" @click="open = true">
                 <x-admin.icon name="plus" class="size-4" /> New voucher
             </x-admin.button>
         </x-admin.page-header>
 
-        <form method="GET" action="{{ route('admin.vouchers.index') }}" class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_auto]">
+        <form method="GET" action="{{ route('admin.vouchers.index') }}" class="mb-6 grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-[1fr_12rem_auto]">
             <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by code, student name or email..."
-                   class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                   class="col-span-2 block w-full sm:col-span-1 rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
 
             <select name="status" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-inset ring-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-600">
                 <option value="">Any status</option>
@@ -35,7 +35,7 @@
                     <!-- <x-admin.button type="button" @click="open = true"><x-admin.icon name="plus" class="size-4" /> New voucher</x-admin.button> -->
                 </x-admin.empty-state>
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Code</th>
                         <th>Student</th>
