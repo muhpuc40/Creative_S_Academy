@@ -3,8 +3,8 @@
         <x-admin.page-header title="Device limit"
             description="How many devices one account can be signed in on at the same time." />
 
-        <x-admin.card>
-            <x-admin.table>
+        <x-admin.card class="max-sm:[&>div]:p-0">
+            <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                 <x-slot:head>
                     <th>Account type</th>
                     <th>Max devices</th>
