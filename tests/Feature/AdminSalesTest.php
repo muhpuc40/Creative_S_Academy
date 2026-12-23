@@ -468,11 +468,8 @@ class AdminSalesTest extends TestCase
         $this->get(route('admin.orders.index'))->assertOk()->assertSee(route('admin.orders.create'), false);
         $this->get(route('admin.payments.index'))->assertOk()->assertSee(route('admin.payments.create'), false);
 
-        // a student's page: New order with them picked; not for a suspended student
+        // a student's page has no New order button
         $newOrder = route('admin.orders.create', ['student' => $this->student->public_id]);
-        $this->get(route('admin.students.show', $this->student))->assertOk()->assertSee($newOrder, false);
-        $this->student->update(['status' => 'suspended']);
         $this->get(route('admin.students.show', $this->student))->assertOk()->assertDontSee($newOrder, false);
-        $this->student->update(['status' => 'active']);
     }
 }

@@ -2,7 +2,7 @@
     @if ($student->enrollments->isEmpty())
         <x-admin.empty-state icon="book" title="No enrollments" message="Courses appear here once a payment opens them." />
     @else
-        <x-admin.table>
+        <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
             <x-slot:head>
                 <th>Course</th>
                 <th>Batch</th>

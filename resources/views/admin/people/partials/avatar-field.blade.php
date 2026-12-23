@@ -4,7 +4,7 @@
 --}}
 <div class="flex flex-col rounded-xl bg-slate-50 p-4 ring-1 ring-slate-900/5"
     x-data="{ preview: {{ \Illuminate\Support\Js::from($url ?? null) }}, removed: false }">
-    <div class="w-full overflow-hidden rounded-lg bg-white ring-1 ring-slate-200">
+    <div class="w-full overflow-hidden rounded-lg bg-white ring-1 ring-slate-200 max-sm:mx-auto max-sm:w-32">
         <template x-if="preview">
             <img :src="preview" alt="Photo" class="aspect-square h-auto w-full object-cover">
         </template>

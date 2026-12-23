@@ -11,15 +11,15 @@
     $exams = $work->where('type', 'exam');
 @endphp
 <x-admin.layout :title="($student?->name ?? 'Student').' · '.($enrollment->batch?->name ?? 'Batch')">
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-3">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 sm:flex-nowrap sm:gap-3">
+        <div class="contents min-w-0 sm:block">
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3">
                 <h1 class="text-2xl font-semibold text-slate-900">{{ $student?->name ?? 'Student removed' }}</h1>
                 @if ($enrollment->completed_at)
                     <x-admin.badge color="green">Completed {{ $enrollment->completed_at->format('d M Y') }}</x-admin.badge>
                 @endif
             </div>
-            <p class="mt-1 text-sm text-slate-500">
+            <p class="order-last mt-1 basis-full text-sm text-slate-500">
                 {{ $enrollment->course?->title ?? 'Course removed' }} · {{ $enrollment->batch?->name }}
                 · Enrolled {{ $enrollment->enrolled_at?->format('d M Y') }}
                 @if ($enrollment->last_activity_at) · Last active {{ $enrollment->last_activity_at->diffForHumans() }} @endif
@@ -32,7 +32,7 @@
         <x-admin.alert type="error" class="mb-6">{{ $errors->first() }}</x-admin.alert>
     @endif
 
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 max-sm:[&>div]:gap-3 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&_p]:whitespace-normal max-sm:[&_p.font-semibold]:text-xl">
         <x-admin.stat-card label="Progress" :value="$marks($enrollment->progress_percent).'%'" icon="activity" />
         <x-admin.stat-card label="Attendance" :value="$attendancePercent === null ? '—' : $attendancePercent.'%'" icon="video"
             :hint="$classes->count() ? $classes->whereIn('status', ['present', 'late'])->count().' of '.$classes->whereNotIn('status', ['excused', 'ongoing'])->count().' classes' : 'No class held yet'" />
@@ -42,7 +42,7 @@
             :hint="$expires && ! $expires->isFuture() ? 'on '.$expires->format('d M Y') : ($expires ? $expires->diffForHumans(['parts' => 2]) : null)" />
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             {{-- progress, module by module --}}
             <x-admin.card title="Progress">
@@ -63,31 +63,31 @@
                         @endphp
                         <section x-data="{ open: true }" @stages-toggle.window="open = $event.detail" class="rounded-xl ring-1 ring-slate-200">
                             <button type="button" @click="open = ! open" :aria-expanded="open.toString()"
-                                class="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition hover:bg-slate-50">
+                                class="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left max-sm:flex-wrap max-sm:gap-y-0.5 max-sm:px-3 transition hover:bg-slate-50">
                                 <span class="flex min-w-0 items-center gap-2">
                                     <x-admin.icon name="chevron-down" class="size-4 shrink-0 text-slate-400 transition-transform" ::class="open ? '' : '-rotate-90'" />
                                     <span class="truncate text-sm font-semibold text-slate-900">{{ $stage['stage']->title }}</span>
                                 </span>
-                                <span class="shrink-0 text-xs text-slate-500">{{ $stage['modules']->count() }} {{ str('module')->plural($stage['modules']->count()) }} · {{ $stageDone }} / {{ $stageTotal }} done</span>
+                                <span class="shrink-0 text-xs text-slate-500 max-sm:pl-6">{{ $stage['modules']->count() }} {{ str('module')->plural($stage['modules']->count()) }} · {{ $stageDone }} / {{ $stageTotal }} done</span>
                             </button>
-                            <div x-show="open" x-transition.opacity class="space-y-4 border-t border-slate-100 p-4">
+                            <div x-show="open" x-transition.opacity class="space-y-4 border-t border-slate-100 p-4 max-sm:p-2">
                                 @foreach ($stage['modules'] as $block)
                                     @php $t = $block['tally']; $pct = $t['total'] ? round($t['done'] / $t['total'] * 100) : 0; @endphp
                                     <div class="rounded-lg ring-1 ring-slate-200">
-                                        <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
+                                        <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5 max-sm:px-3">
                                             <p class="font-medium text-slate-900">{{ $block['module']->title }}</p>
                                             <div class="flex items-center gap-3">
                                                 <div class="hidden h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 sm:block">
                                                     <div class="h-full rounded-full bg-emerald-500" style="width: {{ $pct }}%"></div>
                                                 </div>
-                                                <span class="text-xs text-slate-500">{{ $t['done'] }} / {{ $t['total'] }}</span>
+                                                <span class="whitespace-nowrap text-xs text-slate-500">{{ $t['done'] }} / {{ $t['total'] }}</span>
                                             </div>
                                         </div>
                                         <ul class="divide-y divide-slate-100">
                                             @forelse ($block['items'] as $row)
-                                                <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
+                                                <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm max-sm:px-3">
                                                     <div class="min-w-0">
-                                                        <p class="truncate text-slate-800">{{ $row['title'] }}</p>
+                                                        <p class="truncate text-slate-800 max-sm:whitespace-normal">{{ $row['title'] }}</p>
                                                         <p class="text-xs text-slate-400">{{ $typeLabels[$row['item']->item_type->value] ?? $row['item']->item_type->value }}</p>
                                                     </div>
                                                     <div class="flex items-center gap-2">
@@ -133,13 +133,13 @@
                 @if ($work->isEmpty())
                     <x-admin.empty-state icon="file" title="Nothing given yet" message="Exams and published assignments of this batch show here." />
                 @else
-                    <x-admin.table>
+                    <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                         <x-slot:head><th>Title</th><th>Submitted</th><th>Marks</th><th>Status</th><th class="text-right"></th></x-slot:head>
                         @foreach ($work as $row)
                             @php $r = $row['result']; $w = $row['work']; @endphp
                             <tr>
                                 <td>
-                                    <p class="font-medium text-slate-900">{{ $w->title }}</p>
+                                    <p class="font-medium text-slate-900 max-sm:min-w-52 max-sm:whitespace-normal">{{ $w->title }}</p>
                                     <p class="text-xs text-slate-500">{{ $row['type'] === 'exam' ? 'Exam · '.$w->startsAt()->format('d M Y') : 'Assignment · due '.$w->due_at->format('d M Y') }}</p>
                                 </td>
                                 <td class="whitespace-nowrap">
@@ -174,12 +174,12 @@
                 @if ($classes->isEmpty())
                     <x-admin.empty-state icon="video" title="No class held yet" />
                 @else
-                    <x-admin.table>
+                    <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                         <x-slot:head><th>Class</th><th>Date</th><th>Joined</th><th>Status</th><th class="text-right"></th></x-slot:head>
                         @foreach ($classes as $row)
                             @php $c = $row['class']; @endphp
                             <tr>
-                                <td class="font-medium text-slate-900">{{ $c->item?->objective ?: ($c->item?->content?->name ?: 'Live class') }}</td>
+                                <td class="font-medium text-slate-900 max-sm:min-w-60 max-sm:whitespace-normal!">{{ $c->item?->objective ?: ($c->item?->content?->name ?: 'Live class') }}</td>
                                 <td class="whitespace-nowrap">{{ $c->class_start_time->format('d M Y, h:i A') }}</td>
                                 <td class="whitespace-nowrap">{{ $row['mark']?->first_joined_at?->format('h:i A') ?? '—' }}</td>
                                 <td><x-admin.badge :color="$statusColors[$row['status']] ?? 'gray'">{{ $row['status'] === 'ongoing' ? 'Not joined yet' : ucfirst($row['status']) }}</x-admin.badge></td>
@@ -263,8 +263,11 @@
                     @if ($certificate->isRejected())
                         <p class="mt-3 text-sm text-red-700"><span class="font-medium">Rejected</span> on {{ $certificate->rejected_at->format('d M Y') }}: {{ $certificate->reject_reason }}</p>
                     @endif
-                    <x-admin.certificate-actions :certificate="$certificate" class="mt-3" />
-                    <x-admin.button :href="route('admin.certificates.show', $certificate)" variant="secondary" size="sm" class="mt-3 w-full">Open certificate</x-admin.button>
+                    {{-- two buttons per row; a rejected certificate only has Open --}}
+                    <div class="mt-3 grid grid-cols-2 gap-2">
+                        <x-admin.certificate-actions :certificate="$certificate" class="contents!" />
+                        <x-admin.button :href="route('admin.certificates.show', $certificate)" variant="secondary" size="sm" :class="$certificate->isRejected() ? 'col-span-2' : ''">Open certificate</x-admin.button>
+                    </div>
                 @else
                     <p class="text-sm text-slate-500">Not issued yet. {{ $certificateWaiting }}</p>
                 @endif

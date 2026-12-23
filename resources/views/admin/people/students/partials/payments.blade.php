@@ -2,7 +2,7 @@
     @if ($student->payments->isEmpty())
         <x-admin.empty-state icon="inbox" title="No payments" message="Payments appear here when the student sends one." />
     @else
-        <x-admin.table>
+        <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
             <x-slot:head>
                 <th>Date</th>
                 <th class="text-center!">Amount</th>

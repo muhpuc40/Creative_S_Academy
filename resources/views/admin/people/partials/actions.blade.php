@@ -6,7 +6,7 @@
     (e.g. the affiliate's program card); without it Reset password takes the whole row.
 --}}
 @php($beside = $besidePassword ?? null)
-<div class="grid gap-6 lg:grid-cols-2">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
     <x-admin.card title="Account status">
         @if ($user->isActive())
             <p class="text-sm text-slate-600">A suspended account can't sign in and is signed out everywhere.</p>

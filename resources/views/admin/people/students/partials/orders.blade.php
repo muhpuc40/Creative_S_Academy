@@ -2,7 +2,7 @@
     @if ($student->orders->isEmpty())
         <x-admin.empty-state icon="credit-card" title="No orders" message="Orders appear here when the student checks out." />
     @else
-        <x-admin.table>
+        <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
             <x-slot:head>
                 <th>Order</th>
                 <th>Date</th>
