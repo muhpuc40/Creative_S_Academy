@@ -53,9 +53,9 @@
                             @endif
                         </td>
                         <td><x-admin.state-badge :status="$exam->status" /></td>
-                        <td class="whitespace-nowrap text-right">
+                        <td >
                             <x-admin.button :href="route('admin.batch-exams.answers', $exam)" variant="secondary" size="sm">
-                                Answers ({{ $exam->answers_count }})
+                                Answers
                                 @if ($exam->unmarked_count) <span class="rounded-full bg-amber-100 px-1.5 text-amber-800" title="Not marked yet">{{ $exam->unmarked_count }}</span> @endif
                             </x-admin.button>
                             <form method="POST" action="{{ route('admin.batch-exams.result', $exam) }}" class="inline"
