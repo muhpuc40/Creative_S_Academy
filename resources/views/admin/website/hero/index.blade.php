@@ -6,7 +6,7 @@
 @endphp
 <x-admin.layout title="Hero content">
     <div x-data="heroPage()" @keydown.escape.window="open = false; viewOpen = false">
-        <x-admin.page-header title="Hero content"
+        <x-admin.page-header inline title="Hero content"
             description="Slides of the home page hero. Every slide marked Shown is in the slider, in this order.">
             <x-admin.button type="button" @click="openForm('add', '{{ route('admin.website.hero.store') }}', {{ \Illuminate\Support\Js::from($blank) }})">
                 <x-admin.icon name="plus" class="size-4" /> Add slide
@@ -20,12 +20,12 @@
             </x-admin.alert>
         @endunless
 
-        <x-admin.card>
+        <x-admin.card class="max-sm:[&>div]:p-0">
             @if ($heroes->isEmpty())
                 <x-admin.empty-state icon="image" title="No slides yet"
                     message="Add an image, a title and a button. Then choose 'Hero content slider' in Hero settings." />
             @else
-                <x-admin.table>
+                <x-admin.table class="max-sm:[&_td]:whitespace-nowrap">
                     <x-slot:head>
                         <th>Order</th>
                         <th>Title</th>
@@ -53,7 +53,7 @@
                         <tr @class(['opacity-60' => ! $hero->is_active])>
                             <td class="text-slate-500">{{ $hero->sort_order }}</td>
                             <td>
-                                <p class="max-w-md truncate font-medium text-slate-900" title="{{ $hero->title }}">{{ $hero->title }}</p>
+                                <p class="max-w-md truncate font-medium max-sm:max-w-52 text-slate-900" title="{{ $hero->title }}">{{ $hero->title }}</p>
                             </td>
                             <td>
                                 @if ($hero->button_text)
@@ -101,7 +101,7 @@
 
         {{-- View: everything about one slide, read only --}}
         <x-admin.dialog show="viewOpen" close="viewOpen = false" maxWidth="max-w-4xl" title="'Slide'">
-            <div class="grid gap-6 lg:grid-cols-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <dl class="space-y-4 text-sm">
                     <div>
                         <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Title</dt>
@@ -178,7 +178,7 @@
                 <input type="hidden" name="_method" value="PUT" :disabled="mode === 'add'">
                 <input type="hidden" name="_modal" value="1">
 
-                <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
                     {{-- left: the data --}}
                     <div class="grid grid-cols-1 content-start gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
