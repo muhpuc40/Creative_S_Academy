@@ -174,4 +174,25 @@ class InstructorPaymentsTest extends TestCase
         $this->get(route('admin.payout-requests.show', ['affiliate', 9999]))->assertNotFound();
     }
 
+    public function test_the_instructor_panel_lists_their_own_shares(): void
+    {
+        $this->earn(3500.50);
+        $this->earn(100);
+        $other = Instructor::whereKeyNot($this->instructor->id)->firstOrFail();
+        $settlement = InstructorSettlement::create(['batch_list_id' => $this->batch->id, 'total_amount' => 900, 'note' => 'Secret note', 'settled_by' => $this->admin->id]);
+        InstructorEarning::create(['instructor_settlement_id' => $settlement->id, 'instructor_id' => $other->id, 'batch_list_id' => $this->batch->id, 'amount' => 900]);
+
+        $this->getJson('/api/v1/instructor/batch-earnings')->assertUnauthorized();
+        \Laravel\Sanctum\Sanctum::actingAs($this->instructor, ['*']);
+        $this->getJson('/api/v1/instructor/batch-earnings')->assertOk()
+            ->assertJsonPath('summary', ['earned' => 3600.5, 'shares' => 2, 'batches' => 1])->assertJsonPath('balance.available', 3600.5)
+            ->assertJsonCount(2, 'data')->assertJsonPath('data.1.amount', 3500.5)->assertJsonPath('data.1.live_count', 6)
+            ->assertJsonPath('data.0.batch.code', $this->batch->code)->assertJsonPath('data.0.batch.course', $this->batch->course->title)
+            ->assertDontSee('December share')->assertDontSee('Secret note');   // the admin's note stays private
+
+        \Laravel\Sanctum\Sanctum::actingAs(Affiliate::firstOrFail(), ['*']);
+        $this->getJson('/api/v1/affiliate/batch-earnings')->assertNotFound();
+        $this->getJson('/api/v1/instructor/batch-earnings')->assertForbidden();
+        $this->getJson('/api/v1/affiliate/earnings')->assertOk();   // still the affiliate's own route
+    }
 }

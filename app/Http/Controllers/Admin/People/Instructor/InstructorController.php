@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\People\InstructorRequest;
 use App\Models\Batch;
 use App\Models\Instructor;
+use App\Models\InstructorEarning;
 use App\Services\Notification\PanelNotifier;
 use App\Services\Notification\WelcomeService;
 use App\Services\Payout\PayoutService;
@@ -65,6 +66,9 @@ class InstructorController extends Controller
             'instructor' => $instructor->load(['profile', 'approvedBy:id,name']),
             'teaching' => $teaching->batches($instructor),
             'money' => $payouts->summary($instructor),   // the same numbers as their panel
+            'earnings' => InstructorEarning::where('instructor_id', $instructor->id)
+                ->with(['batch' => fn ($q) => $q->withTrashed(), 'settlement.settledBy:id,name'])
+                ->latest()->latest('id')->paginate(15, ['*'], 'earnings_page')->fragment('earnings'),
             'payouts' => $instructor->payouts()->with(['paidBy:id,name', 'rejectedBy:id,name'])
                 ->latest('requested_at')->latest('id')->paginate(15, ['*'], 'payouts_page')->fragment('payouts'),
             'devices' => $instructor->devices()->active()->count(),

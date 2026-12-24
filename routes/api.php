@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ClassController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EnrollmentController;
+use App\Http\Controllers\Api\Instructor\EarningController as InstructorEarningController;
 use App\Http\Controllers\Api\LearnController;
 use App\Http\Controllers\Api\LearningController;
 use App\Http\Controllers\Api\NotificationController;
@@ -118,6 +119,13 @@ Route::prefix('v1/{type}')->where(['type' => 'affiliate'])
         Route::get('referrals', [ReferralController::class, 'index'])->middleware('throttle:60,1,affiliate-referrals');
         Route::get('earnings', [EarningController::class, 'index'])->middleware('throttle:60,1,affiliate-earnings');
         Route::get('earnings/{commission}', [EarningController::class, 'show'])->whereNumber('commission')->middleware('throttle:60,1,affiliate-earnings');
+    });
+
+// instructor panel (don't reuse a URI of the affiliate group above: the last one would replace the other)
+Route::prefix('v1/{type}')->where(['type' => 'instructor'])
+    ->middleware(['auth:sanctum', EnsureUserType::class, TrackDeviceActivity::class])
+    ->group(function () {
+        Route::get('batch-earnings', [InstructorEarningController::class, 'index'])->middleware('throttle:60,1,instructor-earnings');
     });
 
 Route::prefix('v1/{type}')->where(['type' => 'student'])

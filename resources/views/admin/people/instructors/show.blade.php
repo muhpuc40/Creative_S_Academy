@@ -6,6 +6,7 @@
     $tabList = [
         'profile' => ['Profile', null],
         'batches' => ['Batches', $teaching['summary']['batches']],
+        'earnings' => ['Earnings', $earnings->total()],
         'payouts' => ['Payouts', $payouts->total()],
         'action' => ['Action', null],
     ];
@@ -55,6 +56,7 @@
 
         <div x-show="tab === 'profile'" x-cloak>@include('admin.people.instructors.partials.profile')</div>
         <div x-show="tab === 'batches'" x-cloak>@include('admin.people.instructors.partials.batches')</div>
+        <div x-show="tab === 'earnings'" x-cloak>@include('admin.people.instructors.partials.earnings')</div>
         <div x-show="tab === 'payouts'" x-cloak>@include('admin.people.partials.payouts', ['type' => 'instructor'])</div>
         <div x-show="tab === 'action'" x-cloak>@include('admin.people.instructors.partials.action')</div>
     </div>
