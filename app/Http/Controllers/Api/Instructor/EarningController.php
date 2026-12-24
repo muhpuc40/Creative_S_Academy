@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 /**
  * GET /api/v1/instructor/batch-earnings?page=1
  * Their share of each settlement of a batch's Instructor fund, newest first, with their classes counted that
- * day. balance = the same numbers as the Payouts page. The admin's settlement note and the total shared stay
- * private. (Not called "earnings": the affiliate route has that URI, and Laravel would keep only one of the two.)
+ * day and the admin's settlement note. balance = the same numbers as the Payouts page. The total shared and
+ * who shared it stay private. (Not called "earnings": the affiliate route has that URI, and Laravel would keep only one of the two.)
  */
 class EarningController extends Controller
 {
@@ -29,7 +29,7 @@ class EarningController extends Controller
         $money = $this->payouts->summary($instructor);
 
         $rows = (clone $mine)
-            ->with(['batch' => fn ($q) => $q->withTrashed()->with('course:id,title')])
+            ->with(['batch' => fn ($q) => $q->withTrashed()->with('course:id,title'), 'settlement:id,note'])
             ->latest()->latest('id')->paginate(self::PER_PAGE);
 
         return response()->json([
@@ -45,6 +45,7 @@ class EarningController extends Controller
                 'live_count' => $earning->live_count,
                 'recorded_count' => $earning->recorded_count,
                 'batch' => ['name' => $earning->batch?->name, 'code' => $earning->batch?->code, 'course' => $earning->batch?->course?->title],
+                'note' => $earning->settlement?->note,
                 'created_at' => $earning->created_at->toIso8601String(),
             ])->values(),
             'meta' => ['current_page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'total' => $rows->total()],

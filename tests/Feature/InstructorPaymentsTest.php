@@ -188,7 +188,7 @@ class InstructorPaymentsTest extends TestCase
             ->assertJsonPath('summary', ['earned' => 3600.5, 'shares' => 2, 'batches' => 1])->assertJsonPath('balance.available', 3600.5)
             ->assertJsonCount(2, 'data')->assertJsonPath('data.1.amount', 3500.5)->assertJsonPath('data.1.live_count', 6)
             ->assertJsonPath('data.0.batch.code', $this->batch->code)->assertJsonPath('data.0.batch.course', $this->batch->course->title)
-            ->assertDontSee('December share')->assertDontSee('Secret note');   // the admin's note stays private
+            ->assertJsonPath('data.0.note', 'December share')->assertDontSee('Secret note')->assertDontSee($this->admin->name);   // the note of their own shares only
 
         \Laravel\Sanctum\Sanctum::actingAs(Affiliate::firstOrFail(), ['*']);
         $this->getJson('/api/v1/affiliate/batch-earnings')->assertNotFound();
