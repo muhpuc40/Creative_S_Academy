@@ -8,8 +8,10 @@ use App\Models\Admin;
 use App\Models\Batch;
 use App\Models\BatchClassSchedule;
 use App\Models\Instructor;
+use App\Models\InstructorEarning;
 use App\Models\InstructorFundEntry;
 use App\Models\InstructorSettlement;
+use App\Models\PayoutSetting;
 use App\Services\Notification\PanelNotifier;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * A batch's Instructor fund (Batch > Instructor fund tab): every verified payment of the batch adds the
  * instructors' % (PaymentShareService); the admin shares it among the instructors whenever they like, as
- * often as they like. Only money past the hold and not shared yet can be shared. The suggestion splits it
+ * often as they like. Only money not shared yet can be shared. Each share is then on hold for the instructor
+ * hold days of Payout Settings before the instructor can ask for it. The suggestion splits it
  * by classes taught: recorded classes already available (not cancelled) + live classes held.
  */
 class SettlementService
@@ -30,14 +33,13 @@ class SettlementService
     {
         $entries = InstructorFundEntry::where('batch_list_id', $batch->id);
         $received = $this->sum((clone $entries)->sum('amount'));
-        $onHold = $this->sum((clone $entries)->onHold()->sum('amount'));
         $settled = $this->sum(InstructorSettlement::where('batch_list_id', $batch->id)->sum('total_amount'));
 
         return [
             'received' => $received,
-            'on_hold' => $onHold,
             'settled' => $settled,
-            'ready' => max(0.0, round($received - $onHold - $settled, 2)),
+            'on_hold' => $this->sum(InstructorEarning::where('batch_list_id', $batch->id)->onHold()->sum('amount')),   // part of settled
+            'ready' => max(0.0, round($received - $settled, 2)),
             'payments' => (clone $entries)->count(),
         ];
     }
@@ -103,7 +105,7 @@ class SettlementService
     /**
      * Shares money of the fund: instructor id => amount (0 or empty = nothing for them). Only instructors who
      * taught in this batch, a note is a must, and the total can't be more than the ready money. Each
-     * instructor's part is theirs at once and they are told.
+     * instructor's part waits its hold days (0 = in their balance at once) and they are told.
      */
     public function settle(Admin $admin, Batch $batch, array $shares, string $note): InstructorSettlement
     {
@@ -141,6 +143,8 @@ class SettlementService
                 'settled_by' => $admin->id,
             ]);
 
+            // copied now: changing the setting later never moves this date
+            $availableAt = now()->addDays((int) PayoutSetting::forInstructors()->hold_days);
             foreach ($shares as $instructorId => $amount) {
                 $settlement->earnings()->create([
                     'instructor_id' => $instructorId,
@@ -148,6 +152,7 @@ class SettlementService
                     'amount' => $amount,
                     'recorded_count' => $counts[$instructorId]['recorded'] ?? 0,
                     'live_count' => $counts[$instructorId]['live'] ?? 0,
+                    'available_at' => $availableAt,
                 ]);
             }
 

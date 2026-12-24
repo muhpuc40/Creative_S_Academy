@@ -171,11 +171,12 @@ class EarningTest extends TestCase
             ->assertSee('Tk '.number_format((float) $commission->base_amount, 2))->assertSee($commission->installment->title)
             ->assertSee('Tk '.number_format((float) $commission->amount, 2))->assertSee('10%');
         $page->assertDontSee('requested', false);
-        // money in an open payout request shows under "Waiting"
+        $page->assertSeeInOrder(['Hold', 'Tk '.number_format((float) $commission->amount, 2), 'Balance', 'Tk 0.00', 'Requested', 'Tk 0.00', 'Paid out', 'Tk 0.00']);
+        // money in an open payout request shows under "Requested"
         $commission->update(['available_at' => now()->subMinute()]);
         AffiliatePayout::create(['affiliate_id' => $this->affiliate->id, 'amount' => 100, 'status' => 'requested', 'requested_at' => now()]);
         $this->get(route('admin.affiliates.show', $this->affiliate))
-            ->assertSeeInOrder(['Balance', 'Tk '.number_format((float) $commission->amount - 100, 2), 'Waiting', 'Tk 100.00', 'Requests', '1', 'Paid out', 'Tk 0.00'])->assertSee('Available');
+            ->assertSeeInOrder(['Balance', 'Tk '.number_format((float) $commission->amount - 100, 2), 'Requested', 'Tk 100.00', 'Paid out', 'Tk 0.00'])->assertSee('Available');
         // amounts are shown as stored, never rounded: 369.60 stays 369.60 in the row and the totals
         $commission->update(['amount' => 369.60]);
         $this->get(route('admin.affiliates.show', $this->affiliate))

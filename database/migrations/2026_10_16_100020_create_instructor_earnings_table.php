@@ -17,9 +17,10 @@ return new class extends Migration {
             $table->decimal('amount', 12, 2);
             $table->unsignedSmallInteger('recorded_count')->default(0);   // their recorded classes in the batch then
             $table->unsignedSmallInteger('live_count')->default(0);       // their held live classes in the batch then
+            $table->timestamp('available_at')->nullable();                // settled + hold_days: in their balance from then (null = at once)
             $table->timestamps();
 
-            $table->index('instructor_id');
+            $table->index(['instructor_id', 'available_at']);
             $table->index('batch_list_id');
         });
     }

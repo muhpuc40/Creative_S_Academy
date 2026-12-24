@@ -38,13 +38,15 @@ class EarningController extends Controller
                 'shares' => $rows->total(),
                 'batches' => (clone $mine)->distinct()->count('batch_list_id'),
             ],
-            'balance' => ['available' => $money['available'], 'requested' => $money['requested'], 'paid' => $money['paid']],
+            'balance' => ['on_hold' => $money['on_hold'], 'available' => $money['available'], 'requested' => $money['requested'], 'paid' => $money['paid']],
             'data' => collect($rows->items())->map(fn (InstructorEarning $earning) => [
                 'id' => $earning->id,
                 'amount' => (float) $earning->amount,
                 'live_count' => $earning->live_count,
                 'recorded_count' => $earning->recorded_count,
                 'batch' => ['name' => $earning->batch?->name, 'code' => $earning->batch?->code, 'course' => $earning->batch?->course?->title],
+                'status' => $earning->displayStatus(),                      // on_hold | available
+                'available_at' => $earning->available_at?->toIso8601String(),
                 'note' => $earning->settlement?->note,
                 'created_at' => $earning->created_at->toIso8601String(),
             ])->values(),

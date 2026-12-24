@@ -18,6 +18,7 @@
                 <th>Note</th>
                 <th>Shared by</th>
                 <th class="text-right!">Amount</th>
+                <th>Status</th>
             </x-slot:head>
             @foreach ($earnings as $earning)
                 @php($batch = $earning->batch)
@@ -36,6 +37,14 @@
                     <td class="min-w-32 wrap-anywhere max-sm:min-w-52 max-sm:whitespace-normal!">{{ $earning->settlement?->note ?? '—' }}</td>
                     <td class="whitespace-nowrap">{{ $earning->settlement?->settledBy?->name ?? '—' }}</td>
                     <td class="whitespace-nowrap text-right font-medium text-slate-900">Tk {{ number_format((float) $earning->amount, 2) }}</td>
+                    <td class="whitespace-nowrap">
+                        @if ($earning->displayStatus() === 'on_hold')
+                            <x-admin.badge color="blue">On hold</x-admin.badge>
+                            <p class="mt-1 text-xs text-slate-400">Until {{ $earning->available_at->format('d M Y') }}</p>
+                        @else
+                            <x-admin.badge color="green">Available</x-admin.badge>
+                        @endif
+                    </td>
                 </tr>
             @endforeach
         </x-admin.table>

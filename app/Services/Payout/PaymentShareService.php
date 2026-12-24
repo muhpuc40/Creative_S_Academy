@@ -20,7 +20,8 @@ use App\Models\PayoutSetting;
  *     renewals included. The admin settles the fund among the batch's instructors later.
  *   - The admin keeps the rest.
  * Both rates are COPIED at this moment (a later Payout Settings change never touches earned rows),
- * and each share is on hold until verified + its own hold_days. One share per due, ever: calling
+ * and a commission is on hold until verified + hold_days (an instructor's hold starts later, when the fund
+ * is settled: SettlementService). One share per due, ever: calling
  * this again for the same due changes nothing. A free due (0) earns nothing. The caller holds the
  * DB transaction and has already run EnrollmentService::syncItemState (which makes the conversion).
  */
@@ -101,7 +102,6 @@ class PaymentShareService
             'rate_percent' => $settings->commission_percent,
             'base_amount' => $amount,
             'amount' => $share,
-            'available_at' => now()->addDays((int) $settings->hold_days),
         ]);
     }
 }

@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Payouts, the same for affiliates and instructors. A balance, worked out each time:
- *   earned money: affiliate_commissions (each on hold until available_at) / instructor_earnings (theirs at once)
+ *   earned money: affiliate_commissions / instructor_earnings (each on hold until available_at)
  *   available balance = earned money past the hold - payouts requested or paid
  * (a rejected or cancelled payout is simply out of that sum, so its money is back in the balance).
  *   - request(): an amount of the balance, a multiple of 100 and at least the minimum payout of Payout
@@ -53,7 +53,7 @@ class PayoutService
 
         return [
             'earned' => $this->sum($this->rows($user)),
-            'on_hold' => $user instanceof Affiliate ? $this->sum($this->rows($user)->onHold()) : 0.0,
+            'on_hold' => $this->sum($this->rows($user)->onHold()),
             'available' => $available,
             'requested' => $this->sum($this->payouts($user)->where('status', PayoutStatus::Requested)),
             'paid' => $this->sum($this->payouts($user)->where('status', PayoutStatus::Paid)),
@@ -166,7 +166,7 @@ class PayoutService
     /** Earned money past the hold, minus payouts requested or paid. */
     public function available(Affiliate|Instructor $user): float
     {
-        $earned = $user instanceof Affiliate ? $this->rows($user)->available() : $this->rows($user);
+        $earned = $this->rows($user)->available();
         $taken = $this->payouts($user)->whereIn('status', PayoutStatus::TAKEN);
 
         return max(0.0, round($this->sum($earned) - $this->sum($taken), 2));

@@ -89,8 +89,7 @@ class PaymentShareTest extends TestCase
         $this->assertEquals(40.0, (float) $entry->rate_percent);
         $this->assertEquals((float) $item->net_price, (float) $entry->base_amount);
         $this->assertEquals(round((float) $item->net_price * 0.4, 2), (float) $entry->amount);
-        $this->assertFalse($entry->available_at->isFuture());                 // hold_days 0: can be settled now
-        $this->assertSame(1, InstructorFundEntry::ready()->count());
+        $this->assertSame(1, InstructorFundEntry::count());
 
         $commission = AffiliateCommission::sole();
         $this->assertEquals(round((float) $item->net_price * 0.1, 2), (float) $commission->amount);
@@ -122,15 +121,13 @@ class PaymentShareTest extends TestCase
         $this->assertSame(1, AffiliateCommission::count());
 
         // settings change, then the 2nd installment: earned rows keep their rates
-        PayoutSetting::forInstructors()->update(['commission_percent' => 30, 'hold_days' => 3]);
+        PayoutSetting::forInstructors()->update(['commission_percent' => 30]);
         PayoutSetting::forAffiliates()->update(['commission_percent' => 15]);
         $this->pay($order, [$dues[1]->id], 'TRXI2');
 
         $entries = InstructorFundEntry::orderBy('id')->get();
         $this->assertEquals([40.0, 30.0], $entries->map(fn ($e) => (float) $e->rate_percent)->all());
         $this->assertEquals([round((float) $dues[0]->amount * 0.4, 2), round((float) $dues[1]->amount * 0.3, 2)], $entries->map(fn ($e) => (float) $e->amount)->all());
-        $this->assertTrue($entries[1]->available_at->isFuture());             // the new hold applies to the new row only
-        $this->assertSame(1, InstructorFundEntry::onHold()->count());
         $this->assertEquals([10.0, 15.0], AffiliateCommission::orderBy('id')->pluck('rate_value')->map(fn ($r) => (float) $r)->all());
         $this->assertSame(1, AffiliateCommission::distinct()->count('affiliate_conversion_id'));   // one sale, two commissions
     }

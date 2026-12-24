@@ -11,7 +11,6 @@ use App\Models\Course;
 use App\Models\CourseModuleItem;
 use App\Models\Instructor;
 use App\Models\InstructorEarning;
-use App\Models\InstructorFundEntry;
 use App\Models\InstructorSettlement;
 use App\Models\PaymentAccount;
 use App\Models\PayoutSetting;
@@ -141,26 +140,32 @@ class SettlementTest extends TestCase
         $this->assertSame(1, $this->first->notifications()->where('type', 'earning_added')->count());
         $this->assertEquals(round($fund - 100, 2), $service->fund($this->batch)['ready']);
 
-        // money held back isn't ready, new payments are; then the rest, again
-        PayoutSetting::forInstructors()->update(['hold_days' => 5]);
-        $held = $this->sale('two@example.com');
-        PayoutSetting::forInstructors()->update(['hold_days' => 0]);
-        $more = $this->sale('three@example.com');
+        // a new payment can be shared at once, whatever the hold days are: the hold starts when it is settled
+        PayoutSetting::forInstructors()->update(['hold_days' => 2]);
+        $more = $this->sale('two@example.com');
         $now = $service->fund($this->batch);
-        $this->assertEquals($held, $now['on_hold']);
         $this->assertEquals(round($fund - 100 + $more, 2), $now['ready']);
+        $this->assertEquals(0.0, $now['on_hold']);
 
         $service->settle($this->admin, $this->batch, [$this->first->id => $now['ready'] - 50, $this->second->id => 50], 'Second part');
-        $this->assertEquals(0.0, $service->fund($this->batch)['ready']);
+        $this->assertEquals(['ready' => 0.0, 'on_hold' => $now['ready']], array_intersect_key($service->fund($this->batch), ['ready' => 1, 'on_hold' => 1]));
         $this->assertSame(2, InstructorSettlement::count());
 
-        // the shared money is the instructor's at once
-        $this->assertEquals(50.0, app(PayoutService::class)->summary($this->second)['available']);
-        $this->assertEquals(round($fund + $more - 50, 2), app(PayoutService::class)->summary($this->first)['available']);
+        // on hold for 2 days: earned, but not in their balance; the part settled with 0 hold days is
+        $money = fn (Instructor $who) => array_intersect_key(app(PayoutService::class)->summary($who), ['earned' => 1, 'on_hold' => 1, 'available' => 1]);
+        $this->assertEquals(['earned' => 50.0, 'on_hold' => 50.0, 'available' => 0.0], $money($this->second));
+        $this->assertEquals(100.0, $money($this->first)['available']);
+        $this->assertStringContainsString('will be in your balance on '.now()->addDays(2)->format('d M Y'), json_encode($this->second->notifications()->first()->data));
+        $this->actingAsAdmin();
+        $this->get(route('admin.batches.show', $this->batch))->assertOk()->assertSee('On hold until '.now()->addDays(2)->format('d M Y'));
+        $this->get(route('admin.instructors.show', $this->second))->assertOk()->assertSeeInOrder(['Hold', 'Tk 50.00', 'Balance', 'Tk 0.00'])->assertSee('Until '.now()->addDays(2)->format('d M Y'));
 
-        // once the hold ends, that money can be shared too
-        InstructorFundEntry::onHold()->update(['available_at' => now()->subMinute()]);
-        $this->assertEquals($held, $service->fund($this->batch)['ready']);
+        // changing the setting later doesn't move it; after 2 days it is theirs
+        PayoutSetting::forInstructors()->update(['hold_days' => 30]);
+        $this->travel(2)->days();
+        $this->travel(1)->minutes();
+        $this->assertEquals(['earned' => 50.0, 'on_hold' => 0.0, 'available' => 50.0], $money($this->second));
+        $this->assertEquals(0.0, $service->fund($this->batch)['on_hold']);
     }
 
     public function test_the_batch_page_shows_the_fund_and_settles(): void

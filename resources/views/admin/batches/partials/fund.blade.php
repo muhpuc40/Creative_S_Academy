@@ -20,10 +20,10 @@ splits it by classes taught (recorded classes already available + live classes h
 
 <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 max-sm:[&>div]:gap-2.5 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&_p]:whitespace-normal max-sm:[&_p.font-semibold]:text-lg max-sm:[&_p.font-semibold]:wrap-anywhere">
     <x-admin.stat-card compact label="Received" :value="$tk($fund['received'])" icon="wallet" :hint="$fund['payments'] . ' ' . str('payment')->plural($fund['payments'])" />
-    <x-admin.stat-card compact label="On hold" :value="$tk($fund['on_hold'])" icon="clock" hint="Not ready yet" />
     <x-admin.stat-card compact label="Ready to share" :value="$tk($fund['ready'])" icon="check-circle"
         hint="Need Settlement" />
     <x-admin.stat-card compact label="Shared" :value="$tk($fund['settled'])" icon="send" hint="Given to instructors" />
+    <x-admin.stat-card compact label="On hold" :value="$tk($fund['on_hold'])" icon="clock" hint="Shared, not available yet" />
 </div>
 
 <div x-data="{
@@ -67,6 +67,9 @@ splits it by classes taught (recorded classes already available + live classes h
                                         <span class="text-slate-700">{{ $tk($earning->amount) }}</span>
                                         <span class="text-xs text-slate-400">{{ $earning->recorded_count }} rec ·
                                             {{ $earning->live_count }} live</span>
+                                        @if ($earning->displayStatus() === 'on_hold')
+                                            <span class="text-xs text-blue-600">On hold until {{ $earning->available_at->format('d M Y') }}</span>
+                                        @endif
                                     </li>
                                 @endforeach
                             </ul>
@@ -158,7 +161,6 @@ splits it by classes taught (recorded classes already available + live classes h
             <th>Student</th>
             <th class="text-right!">Payment</th>
             <th class="text-right!">To fund</th>
-            <th>Status</th>
         </x-slot:head>
         @foreach ($fundEntries as $entry)
         @php($order = $entry->orderItem?->order)
@@ -189,14 +191,6 @@ splits it by classes taught (recorded classes already available + live classes h
                 <p class="text-xs text-slate-400">
                     {{ rtrim(rtrim(number_format((float) $entry->rate_percent, 2), '0'), '.') }}%
                 </p>
-            </td>
-            <td class="whitespace-nowrap">
-                @if ($entry->available_at->isFuture())
-                    <x-admin.badge color="blue">On hold</x-admin.badge>
-                    <p class="mt-0.5 text-xs text-slate-400">Until {{ $entry->available_at->format('d M Y') }}</p>
-                @else
-                    <x-admin.badge color="green">In fund</x-admin.badge>
-                @endif
             </td>
         </tr>
         @endforeach

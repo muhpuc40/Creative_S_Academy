@@ -19,10 +19,9 @@ return new class extends Migration {
             $table->decimal('rate_percent', 5, 2);
             $table->decimal('base_amount', 12, 2);                         // what the student paid for this course in that payment
             $table->decimal('amount', 12, 2);                              // what went into the fund
-            $table->timestamp('available_at');                             // payment verified + hold_days: can be settled from then
             $table->timestamps();
 
-            $table->index(['batch_list_id', 'available_at']);
+            $table->index('batch_list_id');
         });
     }
 
