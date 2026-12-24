@@ -129,7 +129,7 @@ class InstructorTeachingService
     /** Their classes (any batch): id, batch, type, status, start, end; the class type comes from its course item. */
     private function classes(Instructor $instructor): Collection
     {
-        return $this->classRows(BatchClassSchedule::query()->where('batchwise_class_schedule.instructor_id', $instructor->id));
+        return $this->classRows(BatchClassSchedule::query()->where('batchwise_class_schedule.instructor_id', $instructor->id)->whereHas('batch'));   // not deleted batches
     }
 
     private function classRows($query): Collection

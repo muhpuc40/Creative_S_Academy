@@ -107,6 +107,11 @@ class InstructorTeachingTest extends TestCase
         // not cancelled: the live held + the future recorded; taught: only the live held; attendance 1 of (2 - 1 excused)
         $this->assertSame([2, 2, 1, 0, 1, 100, 50.0], [$lead['students'], $lead['classes'], $lead['taught'], $lead['recorded'], $lead['live'], $lead['attendance'], $lead['earned']]);
 
+        // a deleted batch's classes don't count in the attendance (it can never pass 100%)
+        $this->batch->delete();
+        $this->assertNull(app(InstructorTeachingService::class)->batches($this->guest)['summary']['attendance']);
+        $this->batch->restore();
+
         // someone who neither leads nor taught here doesn't get this batch
         $other = Instructor::create(['name' => 'Other', 'email' => 'other@example.com', 'password' => 'Password@123']);
         $this->assertNull($this->row($other));
