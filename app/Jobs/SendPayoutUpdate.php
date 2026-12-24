@@ -39,10 +39,7 @@ class SendPayoutUpdate implements ShouldQueueAfterCommit
         }
 
         $paid = $payout->status === PayoutStatus::Paid;
-        $profile = $user->profile;
-        $sentTo = $profile?->hasPayoutDetails()
-            ? trim("{$profile->payout_provider} {$profile->payout_account}")
-            : null;
+        $sentTo = trim("{$payout->payout_provider} {$payout->payout_account}") ?: null;   // the account saved on the payout
 
         $messages->send(MessageChannel::Email, $user->email, 'payout-update', [
             'name' => $user->name,

@@ -16,6 +16,9 @@ trait HasProfileDetails
         'payout_method', 'payout_provider', 'payout_account', 'payout_account_name', 'payout_branch',
     ];
 
+    /** Where to send their money. A paid payout keeps its own copy (same column names). */
+    public const PAYOUT_DETAILS = ['payout_method', 'payout_provider', 'payout_account', 'payout_account_name', 'payout_branch'];
+
     public const ID_TYPES = ['nid' => 'National ID (NID)', 'passport' => 'Passport'];
 
     public const MFS_PROVIDERS = ['bKash', 'Nagad', 'Rocket'];

@@ -72,7 +72,7 @@ class PanelNotifier
     public function earningAdded(Instructor $instructor, InstructorEarning $earning, Batch $batch): void
     {
         $this->send($instructor, 'earning_added', 'You received ৳'.number_format((float) $earning->amount, 2),
-            "Your share from {$batch->name} ({$batch->code}) is in your balance.", '/payouts');
+            "Your share from {$batch->name} ({$batch->code}) is in your balance.", '/earnings');
     }
 
     /** An admin paid their payout request. Opens their payouts page. */

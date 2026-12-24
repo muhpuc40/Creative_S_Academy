@@ -1,21 +1,13 @@
 {{--
-    Earnings tab: all-time totals (the same numbers as their panel: balance = available commissions minus
-    payouts asked for or paid), then every commission: one per verified payment of a course sold through
-    them (full payment or each installment), on hold until its date, then available.
+    Earnings tab: their money in 4 cards (the same on the Payouts tab), then every commission: one per verified
+    payment of a course sold through them (full payment or each installment), on hold until its date, then available.
 --}}
 @php
     // money as stored (2 decimals), so every amount here matches the database and the affiliate panel
     $tk = fn ($value) => 'Tk ' . number_format((float) $value, 2);
     $statusColors = ['on_hold' => 'blue', 'available' => 'green'];
 @endphp
-<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 max-sm:[&>div]:p-3 max-sm:[&>div>span]:size-9 max-sm:[&>div:last-child]:col-span-2 max-sm:[&_p]:whitespace-normal max-sm:[&>div]:gap-2 max-sm:[&_p.font-semibold]:text-base">
-    <x-admin.stat-card compact label="Sales" :value="$earnings['sales']" icon="credit-card" hint="Courses bought" />
-    <x-admin.stat-card compact label="Total earned" :value="$tk($earnings['total'])" icon="wallet" />
-    <x-admin.stat-card compact label="On hold" :value="$tk($earnings['on_hold'])" icon="clock" hint="Not ready yet" />
-    <x-admin.stat-card compact label="Balance" :value="$tk($earnings['available'])" icon="check-circle"
-        :hint="$earnings['requested'] > 0 ? $tk($earnings['requested']) . ' requested' : null" />
-    <x-admin.stat-card compact label="Paid out" :value="$tk($earnings['paid'])" icon="send" />
-</div>
+@include('admin.people.partials.money-cards')
 
 <x-admin.card title="Commissions" :padded="false">
     @if ($commissions->isEmpty())

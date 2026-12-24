@@ -60,7 +60,8 @@ class AffiliateController extends Controller
      * GET /people/affiliates/{affiliate} - their page, in tabs:
      *   Profile    the Complete profile details (personal, work plan, payment, identity)
      *   Referrals  clicks / sign-ups numbers, the students they referred, and every link click
-     *   Earnings   commission totals and the commissions, one per verified payment (same statuses as the affiliate panel)
+     *   Earnings   the commissions, one per verified payment (same statuses as the affiliate panel)
+     *   Payouts    their payout requests, history only (paid / rejected on Sales > Payouts)
      *   Action     program status, and the login account (suspend, sign out, password)
      */
     public function show(Affiliate $affiliate, PayoutService $payouts): View
@@ -73,7 +74,6 @@ class AffiliateController extends Controller
         $signupCount = (clone $signups)->count();
 
         $commissions = AffiliateCommission::where('affiliate_id', $affiliate->id);
-        $money = $payouts->summary($affiliate);   // the same numbers as their panel
 
         return view('admin.people.affiliates.show', [
             'affiliate' => $affiliate,
@@ -88,17 +88,11 @@ class AffiliateController extends Controller
                 ->latest()->latest('id')->paginate(15, ['*'], 'signups_page')->fragment('referrals'),
             'clickList' => $clicks->with(['course:id,title', 'attribution.student:id,public_id,name'])
                 ->latest()->latest('id')->paginate(20, ['*'], 'clicks_page')->fragment('referrals'),
-            'earnings' => [
-                'sales' => (clone $commissions)->distinct()->count('affiliate_conversion_id'),   // courses sold
-                'payments' => (clone $commissions)->count(),
-                'total' => $money['earned'],
-                'on_hold' => $money['on_hold'],
-                'available' => $money['available'],   // their balance
-                'requested' => $money['requested'],   // in an open payout request
-                'paid' => $money['paid'],
-            ],
+            'money' => $payouts->summary($affiliate),   // the same numbers as their panel
             'commissions' => $commissions->with(['installment:id,title', 'conversion.student:id,public_id,name,email', 'conversion.order:id,order_no', 'conversion.orderItem.course:id,title'])
                 ->latest()->latest('id')->paginate(15, ['*'], 'earnings_page')->fragment('earnings'),
+            'payouts' => $affiliate->payouts()->with(['paidBy:id,name', 'rejectedBy:id,name'])
+                ->latest('requested_at')->latest('id')->paginate(15, ['*'], 'payouts_page')->fragment('payouts'),
             'devices' => $affiliate->devices()->active()->count(),
         ]);
     }

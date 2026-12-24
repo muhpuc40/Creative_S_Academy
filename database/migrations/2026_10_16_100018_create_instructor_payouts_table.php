@@ -18,6 +18,13 @@ return new class extends Migration {
             $table->foreignId('paid_by')->nullable()->constrained('admins')->nullOnDelete();
             $table->timestamp('paid_at')->nullable();
             $table->string('trx_id', 60)->nullable();                      // reference of the money sent
+            // where the money was sent: copied from their profile when the admin marks it paid, so a later change
+            // of their account doesn't rewrite old payouts
+            $table->string('payout_method', 20)->nullable();               // mfs | bank
+            $table->string('payout_provider', 60)->nullable();
+            $table->string('payout_account', 60)->nullable();
+            $table->string('payout_account_name')->nullable();
+            $table->string('payout_branch', 100)->nullable();
             $table->foreignId('rejected_by')->nullable()->constrained('admins')->nullOnDelete();
             $table->timestamp('rejected_at')->nullable();
             $table->string('reject_reason')->nullable();

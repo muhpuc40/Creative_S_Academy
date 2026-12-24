@@ -10,6 +10,7 @@ use App\Models\Batch;
 use App\Models\Instructor;
 use App\Services\Notification\PanelNotifier;
 use App\Services\Notification\WelcomeService;
+use App\Services\Payout\PayoutService;
 use App\Services\People\AccountActions;
 use App\Services\People\InstructorTeachingService;
 use App\Support\Media;
@@ -57,12 +58,15 @@ class InstructorController extends Controller
         ]);
     }
 
-    /** GET /people/instructors/{instructor} - their page: Profile, Batches (what they teach) and Action tabs. */
-    public function show(Instructor $instructor, InstructorTeachingService $teaching): View
+    /** GET /people/instructors/{instructor} - their page: Profile, Batches (what they teach), Earnings, Payouts (history only) and Action tabs. */
+    public function show(Instructor $instructor, InstructorTeachingService $teaching, PayoutService $payouts): View
     {
         return view('admin.people.instructors.show', [
             'instructor' => $instructor->load(['profile', 'approvedBy:id,name']),
             'teaching' => $teaching->batches($instructor),
+            'money' => $payouts->summary($instructor),   // the same numbers as their panel
+            'payouts' => $instructor->payouts()->with(['paidBy:id,name', 'rejectedBy:id,name'])
+                ->latest('requested_at')->latest('id')->paginate(15, ['*'], 'payouts_page')->fragment('payouts'),
             'devices' => $instructor->devices()->active()->count(),
         ]);
     }

@@ -6,7 +6,8 @@
     $tabList = [
         'profile' => ['Profile', null],
         'referrals' => ['Referrals', $referrals['signups']],
-        'earnings' => ['Earnings', $earnings['payments']],
+        'earnings' => ['Earnings', $commissions->total()],
+        'payouts' => ['Payouts', $payouts->total()],
         'action' => ['Action', null],
     ];
 @endphp
@@ -56,6 +57,7 @@
         <div x-show="tab === 'profile'" x-cloak>@include('admin.people.affiliates.partials.profile')</div>
         <div x-show="tab === 'referrals'" x-cloak>@include('admin.people.affiliates.partials.referrals')</div>
         <div x-show="tab === 'earnings'" x-cloak>@include('admin.people.affiliates.partials.earnings')</div>
+        <div x-show="tab === 'payouts'" x-cloak>@include('admin.people.partials.payouts', ['type' => 'affiliate'])</div>
         <div x-show="tab === 'action'" x-cloak>@include('admin.people.affiliates.partials.action')</div>
     </div>
 </x-admin.layout>

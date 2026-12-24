@@ -11,6 +11,7 @@ use App\Models\AffiliatePayout;
 use App\Models\Instructor;
 use App\Models\InstructorEarning;
 use App\Models\InstructorPayout;
+use App\Models\InstructorProfile;
 use App\Models\PayoutSetting;
 use App\Services\Notification\PanelNotifier;
 use Illuminate\Database\Eloquent\Builder;
@@ -99,7 +100,7 @@ class PayoutService
         });
     }
 
-    /** The admin sent the money. */
+    /** The admin sent the money. Keeps a copy of the account it went to. */
     public function pay(Admin $admin, AffiliatePayout|InstructorPayout $payout, string $trxId, ?string $note = null): AffiliatePayout|InstructorPayout
     {
         return DB::transaction(function () use ($admin, $payout, $trxId, $note) {
@@ -111,6 +112,7 @@ class PayoutService
                 'paid_by' => $admin->id,
                 'paid_at' => now(),
                 'trx_id' => trim($trxId),
+                ...($payout->owner()?->profile?->only(InstructorProfile::PAYOUT_DETAILS) ?? []),
                 'note' => filled($note) ? trim($note) : null,
             ]);
             $this->tell($payout);

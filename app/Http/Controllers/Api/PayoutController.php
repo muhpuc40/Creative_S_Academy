@@ -83,6 +83,8 @@ class PayoutController extends Controller
             'rejected_at' => $payout->rejected_at?->toIso8601String(),
             'reject_reason' => $payout->reject_reason,
             'cancelled_at' => $payout->cancelled_at?->toIso8601String(),
+            // the account a paid one went to, saved that day (their profile may have changed since)
+            'sent_to' => $payout->payout_account ? ['provider' => $payout->payout_provider, 'account' => $payout->payout_account] : null,
         ];
     }
 
